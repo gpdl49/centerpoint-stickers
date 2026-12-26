@@ -1,0 +1,11 @@
+[project]
+name = "centerpoint-sticker-collector"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["aiohttp>=3.13,<4", "matrix-nio[e2e]==0.26.0"]
+
+[dependency-groups]
+dev = ["ruff==0.15.12"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
