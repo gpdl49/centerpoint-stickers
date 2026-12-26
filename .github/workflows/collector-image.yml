@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -40,14 +40,14 @@ jobs:
           uv run --locked python -m unittest discover -v
       - name: Build and smoke-test image
         run: |
-          docker build --platform linux/amd64 -t collector:ci collector
+          docker build --provenance=false -t collector:ci collector
           docker run --rm --network none collector:ci --help
           docker run --rm --network none --entrypoint /app/.venv/bin/python collector:ci -c 'import os,nio,vodozemac; assert os.getuid() == os.getgid() == 10001 and os.access("/state", os.W_OK)'
 
   publish:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -59,7 +59,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Build image
-        run: docker build --platform linux/amd64 -t "$IMAGE:sha-$GITHUB_SHA" -t "$IMAGE:main" collector
+        # Publish a native image manifest like the backend's architecture build.
+        run: docker build --provenance=false -t "$IMAGE:sha-$GITHUB_SHA" -t "$IMAGE:main" collector
       - name: Publish image
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
