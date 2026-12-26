@@ -426,3 +426,19 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             self.db.execute("SELECT kind FROM events").fetchone()[0], "done"
         )
+
+    async def test_animated_webp_is_forwarded_byte_for_byte(self):
+        # Original two-frame fixture with one solid color per frame.
+        animation = bytes.fromhex(
+            "524946468800000057454250565038580a00000002000000010000010000414e494d"
+            "06000000000000000000414e4d462a00000000000000000001000001000064000002"
+            "5650384c110000002f0140000007d0bc0a95bfff8188e87f0000414e4d462a000000"
+            "000000000000010000010000640000005650384c110000002f0140000007d0bcf257"
+            "a8ff8188e87f0000"
+        )
+        self.media["animated"] = animation
+        self.stage("initial", [])
+        self.stage("next", [sticker("animated", "animated")])
+        await self.collector.process_jobs()
+        self.assertEqual(len(self.uploads), 1)
+        self.assertEqual(self.uploads[0]["file"], ("sticker.webp", animation))

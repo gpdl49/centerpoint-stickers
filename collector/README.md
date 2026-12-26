@@ -1,6 +1,8 @@
 # Matrix sticker collector
 
-The collector uses [matrix-nio with E2EE](https://matrix-nio.readthedocs.io/en/latest/nio.html) to read `m.sticker` events in explicitly allowlisted, joined rooms. Encrypted timeline events are decrypted using the collector device's Megolm store. Stickers can reference clear MXC media or a Matrix v2 encrypted `file`; matrix-nio checks the encrypted attachment digest before decrypting it. Intake accepts PNG, JPEG and WebP up to 8 MiB. The backend validates the image and currently accepts static images. Ordinary image messages, text, sticker descriptions, and thumbnails are outside collection scope.
+The collector uses [matrix-nio with E2EE](https://matrix-nio.readthedocs.io/en/latest/nio.html) to read `m.sticker` events in explicitly allowlisted, joined rooms. Encrypted timeline events are decrypted using the collector device's Megolm store. Stickers can reference clear MXC media or a Matrix v2 encrypted `file`. matrix-nio checks the encrypted attachment digest before decrypting it.
+
+The collector forwards PNG, JPEG and WebP up to 8 MiB, including animated WebP bytes without transcoding. The backend validates the images it accepts for moderation. GIF, SVG, Lottie, and media links other than MXC are unsupported. Bridge messages sent as ordinary `m.image` events are outside collection scope, along with text, sticker descriptions, and thumbnails.
 
 Operate the collector only in rooms that have opted into sticker intake. Use rooms dedicated to original stickers that participants are authorized to submit. Candidate ingestion queues material for moderation and rights review before publication.
 
