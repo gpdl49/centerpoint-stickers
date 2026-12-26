@@ -1,0 +1,598 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		285DC33E916A4D84A4247631 /* WebP-Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = 285DC33E916A4D84A4247632 /* WebP-Notices.txt */; };
+		098608BF0BBAD3EF8EAE31DD /* StickerAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE43740F70B37C6DCD32542 /* StickerAPI.swift */; };
+		10319E79F3B4114B6844C0A3 /* original-motion.webp in Resources */ = {isa = PBXBuildFile; fileRef = F392395DD90C25E1A72A9825 /* original-motion.webp */; };
+		1F65D9A9B3E1AC08A4ACE616 /* StickerImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB59E325935064053535C024 /* StickerImages.swift */; };
+		29163989D0B24CEF32674332 /* SubmissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4C4C555DCE0F8C23022451 /* SubmissionView.swift */; };
+		32EEF37584C2EFEB04E56392 /* StickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EB613211C19FA9885D3F682 /* StickerTests.swift */; };
+		379696BA5881B7BFC1C8D49C /* CenterpointUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B715BC0900FFAEB7944E8D /* CenterpointUITests.swift */; };
+		381DCFF58B4D984837B89166 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 98CDC6A6F75B591A3EA40F55 /* Assets.xcassets */; };
+		452CAD86610A2CB754AA503C /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E20AAB0B52A6605F59560E /* Models.swift */; };
+		564A8DC4FE08E9E180FA3038 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF95DA915BB66A077258C30C /* CatalogView.swift */; };
+		6A2703CC2EB36F2C5D2101DF /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6443525E57EAACB35C227FA8 /* PrivacyInfo.xcprivacy */; };
+		92D13FAB689ED9D0FAE66BF5 /* libwebp in Frameworks */ = {isa = PBXBuildFile; productRef = 57F9D27E91513D9AA01BF58C /* libwebp */; };
+		A4662C4EDB9B54B4B8C6F89C /* CenterpointApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 029842AD6CEA9062B41E81C2 /* CenterpointApp.swift */; };
+		B76A7257F7BA17EF2A048A5B /* PersonalLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A7DC58438EE26447682B11 /* PersonalLibrary.swift */; };
+		E367765FBB63590478E29D65 /* WhatsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3827AD675EC9E1564AA0EA /* WhatsApp.swift */; };
+		F1486E02D379003760387AC4 /* StickerAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12F1AEB1E90758FD9F1FAEA7 /* StickerAPITests.swift */; };
+		FFDB06E54175860ED3230A2F /* PersonalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F634DF1566BAF3311F6BA29 /* PersonalView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		68CCC2B0C0B135C0122AFA51 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 20D43583114A6FDF7D207741 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9CBCC26D04DF3FDCE043C6B5;
+			remoteInfo = CenterpointStickers;
+		};
+		D6DE4D7491BC7CEF79C3FFA9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 20D43583114A6FDF7D207741 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9CBCC26D04DF3FDCE043C6B5;
+			remoteInfo = CenterpointStickers;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		285DC33E916A4D84A4247632 /* WebP-Notices.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "WebP-Notices.txt"; sourceTree = "<group>"; };
+		029842AD6CEA9062B41E81C2 /* CenterpointApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CenterpointApp.swift; sourceTree = "<group>"; };
+		12F1AEB1E90758FD9F1FAEA7 /* StickerAPITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerAPITests.swift; sourceTree = "<group>"; };
+		19B715BC0900FFAEB7944E8D /* CenterpointUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CenterpointUITests.swift; sourceTree = "<group>"; };
+		25A9754751B75CF9048DFFE5 /* CenterpointStickersTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CenterpointStickersTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3D3827AD675EC9E1564AA0EA /* WhatsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsApp.swift; sourceTree = "<group>"; };
+		3EB613211C19FA9885D3F682 /* StickerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerTests.swift; sourceTree = "<group>"; };
+		6443525E57EAACB35C227FA8 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6E4C4C555DCE0F8C23022451 /* SubmissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmissionView.swift; sourceTree = "<group>"; };
+		7F634DF1566BAF3311F6BA29 /* PersonalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalView.swift; sourceTree = "<group>"; };
+		98CDC6A6F75B591A3EA40F55 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		99C9421468C8FDB270893E66 /* CenterpointStickersUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CenterpointStickersUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BCF850AEA0CE62EE3DC36384 /* CenterpointStickers.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CenterpointStickers.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CCE43740F70B37C6DCD32542 /* StickerAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerAPI.swift; sourceTree = "<group>"; };
+		CF95DA915BB66A077258C30C /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
+		D1A7DC58438EE26447682B11 /* PersonalLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalLibrary.swift; sourceTree = "<group>"; };
+		D7E20AAB0B52A6605F59560E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		F392395DD90C25E1A72A9825 /* original-motion.webp */ = {isa = PBXFileReference; path = "original-motion.webp"; sourceTree = "<group>"; };
+		FB59E325935064053535C024 /* StickerImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerImages.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		95235881DBE97FFF32CB83B2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				92D13FAB689ED9D0FAE66BF5 /* libwebp in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3C507338251669C233CAA545 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				19B715BC0900FFAEB7944E8D /* CenterpointUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		64619E8FF7120E7204F78ECF /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				F392395DD90C25E1A72A9825 /* original-motion.webp */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+		72921A155766E0D8B5A38E10 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				98CDC6A6F75B591A3EA40F55 /* Assets.xcassets */,
+				CF95DA915BB66A077258C30C /* CatalogView.swift */,
+				029842AD6CEA9062B41E81C2 /* CenterpointApp.swift */,
+				D7E20AAB0B52A6605F59560E /* Models.swift */,
+				D1A7DC58438EE26447682B11 /* PersonalLibrary.swift */,
+				7F634DF1566BAF3311F6BA29 /* PersonalView.swift */,
+				6443525E57EAACB35C227FA8 /* PrivacyInfo.xcprivacy */,
+				285DC33E916A4D84A4247632 /* WebP-Notices.txt */,
+				CCE43740F70B37C6DCD32542 /* StickerAPI.swift */,
+				FB59E325935064053535C024 /* StickerImages.swift */,
+				6E4C4C555DCE0F8C23022451 /* SubmissionView.swift */,
+				3D3827AD675EC9E1564AA0EA /* WhatsApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		CEF66F48651E7FD81DC53979 = {
+			isa = PBXGroup;
+			children = (
+				72921A155766E0D8B5A38E10 /* App */,
+				F51FF823F45CCC2ED42FD530 /* Tests */,
+				3C507338251669C233CAA545 /* UITests */,
+				EAA5AB36DD4EA266AE0F026D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EAA5AB36DD4EA266AE0F026D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BCF850AEA0CE62EE3DC36384 /* CenterpointStickers.app */,
+				25A9754751B75CF9048DFFE5 /* CenterpointStickersTests.xctest */,
+				99C9421468C8FDB270893E66 /* CenterpointStickersUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F51FF823F45CCC2ED42FD530 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				12F1AEB1E90758FD9F1FAEA7 /* StickerAPITests.swift */,
+				3EB613211C19FA9885D3F682 /* StickerTests.swift */,
+				64619E8FF7120E7204F78ECF /* Fixtures */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9CBCC26D04DF3FDCE043C6B5 /* CenterpointStickers */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 795661EBD5DAC3B854A34CBB /* Build configuration list for PBXNativeTarget "CenterpointStickers" */;
+			buildPhases = (
+				4F309FC3282B7E938E6225EB /* Sources */,
+				95ED28E53FF2980212EB952C /* Resources */,
+				95235881DBE97FFF32CB83B2 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CenterpointStickers;
+			packageProductDependencies = (
+				57F9D27E91513D9AA01BF58C /* libwebp */,
+			);
+			productName = CenterpointStickers;
+			productReference = BCF850AEA0CE62EE3DC36384 /* CenterpointStickers.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BC79F4AC061A117DA1202D75 /* CenterpointStickersTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 270272FD375E3266F97A77E8 /* Build configuration list for PBXNativeTarget "CenterpointStickersTests" */;
+			buildPhases = (
+				4A17839D3CCE36967B6D0735 /* Sources */,
+				74D585A9AE712ED6DEBD2D52 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				73461F8CB302B3A703A2EB5A /* PBXTargetDependency */,
+			);
+			name = CenterpointStickersTests;
+			packageProductDependencies = (
+			);
+			productName = CenterpointStickersTests;
+			productReference = 25A9754751B75CF9048DFFE5 /* CenterpointStickersTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		DB45FEE5B1D73DBE392608DE /* CenterpointStickersUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3A329A10A0E0D77FCBDA3746 /* Build configuration list for PBXNativeTarget "CenterpointStickersUITests" */;
+			buildPhases = (
+				C0DF40234BDE5C0E3DBA3B02 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				48792DED5E73705C62739CF7 /* PBXTargetDependency */,
+			);
+			name = CenterpointStickersUITests;
+			packageProductDependencies = (
+			);
+			productName = CenterpointStickersUITests;
+			productReference = 99C9421468C8FDB270893E66 /* CenterpointStickersUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		20D43583114A6FDF7D207741 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					DB45FEE5B1D73DBE392608DE = {
+						TestTargetID = 9CBCC26D04DF3FDCE043C6B5;
+					};
+				};
+			};
+			buildConfigurationList = 7EB8E8CFE45C83F0624A574B /* Build configuration list for PBXProject "CenterpointStickers" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = CEF66F48651E7FD81DC53979;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				183FF40AF1D07480C44E6C51 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EAA5AB36DD4EA266AE0F026D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				9CBCC26D04DF3FDCE043C6B5 /* CenterpointStickers */,
+				BC79F4AC061A117DA1202D75 /* CenterpointStickersTests */,
+				DB45FEE5B1D73DBE392608DE /* CenterpointStickersUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		74D585A9AE712ED6DEBD2D52 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10319E79F3B4114B6844C0A3 /* original-motion.webp in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		95ED28E53FF2980212EB952C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				381DCFF58B4D984837B89166 /* Assets.xcassets in Resources */,
+				6A2703CC2EB36F2C5D2101DF /* PrivacyInfo.xcprivacy in Resources */,
+				285DC33E916A4D84A4247631 /* WebP-Notices.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4A17839D3CCE36967B6D0735 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1486E02D379003760387AC4 /* StickerAPITests.swift in Sources */,
+				32EEF37584C2EFEB04E56392 /* StickerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4F309FC3282B7E938E6225EB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				564A8DC4FE08E9E180FA3038 /* CatalogView.swift in Sources */,
+				A4662C4EDB9B54B4B8C6F89C /* CenterpointApp.swift in Sources */,
+				452CAD86610A2CB754AA503C /* Models.swift in Sources */,
+				B76A7257F7BA17EF2A048A5B /* PersonalLibrary.swift in Sources */,
+				FFDB06E54175860ED3230A2F /* PersonalView.swift in Sources */,
+				098608BF0BBAD3EF8EAE31DD /* StickerAPI.swift in Sources */,
+				1F65D9A9B3E1AC08A4ACE616 /* StickerImages.swift in Sources */,
+				29163989D0B24CEF32674332 /* SubmissionView.swift in Sources */,
+				E367765FBB63590478E29D65 /* WhatsApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DF40234BDE5C0E3DBA3B02 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				379696BA5881B7BFC1C8D49C /* CenterpointUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		48792DED5E73705C62739CF7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9CBCC26D04DF3FDCE043C6B5 /* CenterpointStickers */;
+			targetProxy = D6DE4D7491BC7CEF79C3FFA9 /* PBXContainerItemProxy */;
+		};
+		73461F8CB302B3A703A2EB5A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9CBCC26D04DF3FDCE043C6B5 /* CenterpointStickers */;
+			targetProxy = 68CCC2B0C0B135C0122AFA51 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		028D7AFCEE04B277025C0FBC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.vidur.stickers.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CenterpointStickers.app/CenterpointStickers";
+			};
+			name = Debug;
+		};
+		04853463AEFF7355BCE6B4C5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		572A7990E156F9B2D74315AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.vidur.stickers.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = CenterpointStickers;
+			};
+			name = Release;
+		};
+		6E922641916358656C3D345F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.vidur.stickers.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CenterpointStickers.app/CenterpointStickers";
+			};
+			name = Release;
+		};
+		7B1BA185D998E4640496115B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.vidur.stickers;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A8BA40C33A4168A7FB6EA434 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.vidur.stickers.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = CenterpointStickers;
+			};
+			name = Debug;
+		};
+		C73AE658D3A63971E18C168F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.vidur.stickers;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		CF6B861516B8F9CD77979F30 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		270272FD375E3266F97A77E8 /* Build configuration list for PBXNativeTarget "CenterpointStickersTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				028D7AFCEE04B277025C0FBC /* Debug */,
+				6E922641916358656C3D345F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		3A329A10A0E0D77FCBDA3746 /* Build configuration list for PBXNativeTarget "CenterpointStickersUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A8BA40C33A4168A7FB6EA434 /* Debug */,
+				572A7990E156F9B2D74315AF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		795661EBD5DAC3B854A34CBB /* Build configuration list for PBXNativeTarget "CenterpointStickers" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B1BA185D998E4640496115B /* Debug */,
+				C73AE658D3A63971E18C168F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7EB8E8CFE45C83F0624A574B /* Build configuration list for PBXProject "CenterpointStickers" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF6B861516B8F9CD77979F30 /* Debug */,
+				04853463AEFF7355BCE6B4C5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		183FF40AF1D07480C44E6C51 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SDWebImage/libwebp-Xcode.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.6.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		57F9D27E91513D9AA01BF58C /* libwebp */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 183FF40AF1D07480C44E6C51 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */;
+			productName = libwebp;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 20D43583114A6FDF7D207741 /* Project object */;
+}
