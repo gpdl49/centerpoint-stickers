@@ -18,3 +18,10 @@ WhatsApp accepts a pack through a user-initiated action. Each pack contains 3–
 - [WhatsApp iOS integration](https://github.com/WhatsApp/stickers/tree/main/iOS)
 - [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
 - [Google Play user-generated content policy](https://support.google.com/googleplay/android-developer/answer/9876937)
+
+## Component guides
+
+- [Android app, build and WhatsApp import checks](android/README.md)
+- [iOS app, simulator tests and physical-device checks](ios/README.md)
+- [Backend, contributor invites and moderation commands](backend/README.md)
+- [Matrix device setup and history backfill](collector/README.md)
