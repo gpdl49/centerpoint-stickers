@@ -1,0 +1,6 @@
+*
+!backend/
+!backend/sticker_backend/
+!backend/sticker_backend/*.py
+!backend/pyproject.toml
+!backend/uv.lock
