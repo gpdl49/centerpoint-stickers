@@ -1,0 +1,10 @@
+.env
+.env.*
+.state/
+state/
+.venv/
+__pycache__/
+*.sqlite*
+*.db
+*.db-*
+*.keys
