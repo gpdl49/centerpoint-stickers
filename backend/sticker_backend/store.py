@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS submissions (
     status TEXT NOT NULL DEFAULT 'pending'
         CHECK (status IN ('pending', 'approved', 'rejected')),
     image BLOB NOT NULL,
+    animated INTEGER NOT NULL DEFAULT 0 CHECK (animated IN (0, 1)),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS packs (
@@ -79,6 +80,13 @@ def initialize(path):
     with connect(path) as db:
         db.execute("PRAGMA journal_mode = WAL")
         db.executescript(SCHEMA)
+
+    with connect(path, write=True) as db:
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(submissions)")}
+        if "animated" not in columns:
+            db.execute(
+                "ALTER TABLE submissions ADD COLUMN animated INTEGER NOT NULL DEFAULT 0 CHECK (animated IN (0, 1))"
+            )
         if db.execute("SELECT 1 FROM packs WHERE id = ?", (PACK_ID,)).fetchone():
             return
 

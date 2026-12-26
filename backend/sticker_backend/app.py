@@ -105,10 +105,11 @@ def create_app():
         blocked_publishers = set(request.args.getlist("blocked_publisher"))
         with connect(path) as db:
             rows = db.execute(
-                f"""SELECT p.id, p.name, p.version, c.publisher, s.submission_id, s.emojis
+                f"""SELECT p.id, p.name, p.version, c.publisher, ps.submission_id, ps.emojis, s.animated
                     FROM packs p JOIN creators c ON c.id = p.creator_id
-                    JOIN pack_stickers s ON s.pack_id = p.id
-                    WHERE {PUBLIC_PACK} ORDER BY p.id, s.position"""
+                    JOIN pack_stickers ps ON ps.pack_id = p.id
+                    JOIN submissions s ON s.id = ps.submission_id
+                    WHERE {PUBLIC_PACK} ORDER BY p.id, ps.position"""
             ).fetchall()
 
         catalog = {}
@@ -122,7 +123,7 @@ def create_app():
                     "name": row["name"],
                     "publisher": row["publisher"],
                     "version": str(row["version"]),
-                    "animated": False,
+                    "animated": bool(row["animated"]),
                     "tray_url": url_for("media", pack_id=pack_id, filename="tray.png"),
                     "stickers": [],
                 }
@@ -171,14 +172,14 @@ def create_app():
         upload = multipart()
         if any(form_value(field) != "true" for field in ("terms_accepted", "rights_confirmed")):
             abort(400, "Accept the terms and confirm rights.")
-        image = normalize_upload(upload)
+        sticker = normalize_upload(upload)
 
         submission_id = uuid4().hex
         with connect(path, write=True) as db:
             creator_id = invite_creator(db, invite_key)
             db.execute(
-                "INSERT INTO submissions (id, creator_id, source, image) VALUES (?, ?, 'invite', ?)",
-                (submission_id, creator_id, image),
+                "INSERT INTO submissions (id, creator_id, source, image, animated) VALUES (?, ?, 'invite', ?, ?)",
+                (submission_id, creator_id, sticker.data, sticker.animated),
             )
         return {"id": submission_id, "status": "pending"}, 202
 
@@ -200,7 +201,7 @@ def create_app():
         if existing:
             return {"id": existing["id"], "duplicate": True}, 200
 
-        image = normalize_upload(upload)
+        sticker = normalize_upload(upload)
         submission_id = uuid4().hex
         with connect(path, write=True) as db:
             existing = matrix_candidate(db, event_key)
@@ -210,9 +211,9 @@ def create_app():
             if creator["banned"]:
                 abort(403, "Creator is banned.")
             db.execute(
-                """INSERT INTO submissions (id, creator_id, source, event_key, image)
-                   VALUES (?, ?, 'matrix', ?, ?)""",
-                (submission_id, MATRIX_CREATOR, event_key, image),
+                """INSERT INTO submissions (id, creator_id, source, event_key, image, animated)
+                   VALUES (?, ?, 'matrix', ?, ?, ?)""",
+                (submission_id, MATRIX_CREATOR, event_key, sticker.data, sticker.animated),
             )
         return {"id": submission_id, "duplicate": False}, 202
 

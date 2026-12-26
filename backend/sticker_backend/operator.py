@@ -58,7 +58,7 @@ def revoke_invites(path, args):
 def review_list(path, args):
     with connect(path) as db:
         output(db.execute(
-            """SELECT id, creator_id, source, status, created_at FROM submissions
+            """SELECT id, creator_id, source, status, animated, created_at FROM submissions
                WHERE status = ? ORDER BY created_at, id LIMIT ? OFFSET ?""",
             (args.status, args.limit, args.offset),
         ))
@@ -115,13 +115,15 @@ def publish(path, args):
 
         placeholders = ", ".join("?" for _ in sticker_ids)
         rows = db.execute(
-            f"""SELECT s.id, s.image FROM submissions s JOIN creators c ON c.id = s.creator_id
+            f"""SELECT s.id, s.image, s.animated FROM submissions s JOIN creators c ON c.id = s.creator_id
                 WHERE s.creator_id = ? AND c.banned = 0 AND s.status = 'approved'
                 AND s.id IN ({placeholders})""",
             (args.creator, *sticker_ids),
         ).fetchall()
         if len(rows) != len(sticker_ids):
             raise ValueError("All stickers must be approved and belong to the same unbanned creator.")
+        if len({row["animated"] for row in rows}) != 1:
+            raise ValueError("A pack must contain either static or animated stickers.")
         image_by_id = {row["id"]: row["image"] for row in rows}
         tray = make_tray(image_by_id[sticker_ids[0]])
         db.execute(

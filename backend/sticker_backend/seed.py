@@ -38,4 +38,4 @@ def draw_sprite(color, expression):
         draw.polygon([(x, y - 22), (x + 18, y), (x, y + 22), (x - 18, y)], fill="#ffdd74")
     source = BytesIO()
     image.save(source, "PNG")
-    return normalize(source.getvalue())
+    return normalize(source.getvalue()).data
