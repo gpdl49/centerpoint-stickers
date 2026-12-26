@@ -1,0 +1,67 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Select an iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          device="$(xcrun simctl list devices available --json | jq -r --arg sdk "$sdk" '
+            def version: split(".") | map(tonumber);
+            [.devices | to_entries[] | select(.key | startswith("com.apple.CoreSimulator.SimRuntime.iOS-"))
+             | (.key | split("iOS-")[1] | split("-") | map(tonumber)) as $version
+             | select($version <= ($sdk | version))
+             | .value[] | select(.name | startswith("iPhone"))
+             | {udid, version: $version}] | sort_by(.version) | last | .udid // empty
+          ')"
+          if [[ -z "$device" ]]; then
+            echo "No compatible iPhone simulator is installed." >&2
+            exit 1
+          fi
+          echo "id=$device" >> "$GITHUB_OUTPUT"
+      - name: Build and test
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
+        run: |
+          xcodebuild test \
+            -project ios/CenterpointStickers.xcodeproj \
+            -scheme CenterpointStickers \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath "$RUNNER_TEMP/CenterpointDerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/CenterpointTests.xcresult" \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Upload Xcode test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: CenterpointTests
+          path: ${{ runner.temp }}/CenterpointTests.xcresult
