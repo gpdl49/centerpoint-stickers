@@ -1,0 +1,113 @@
+name: Enroll one internal TestFlight tester
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ios-testflight-enrollment
+  cancel-in-progress: false
+
+jobs:
+  enroll:
+    if: github.repository == 'gpdl49/centerpoint-stickers' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Install pinned asc CLI
+        shell: bash
+        run: |
+          binary=asc_7.22.1_linux_amd64
+          curl --fail --silent --show-error --location --retry 2 \
+            --output "$RUNNER_TEMP/$binary" \
+            "https://github.com/rorkai/App-Store-Connect-CLI/releases/download/7.22.1/$binary"
+          printf '%s  %s\n' \
+            '32396a2564f07308b5e01a7338e2a647bcf6885125dcf910121e87d807b88593' \
+            "$RUNNER_TEMP/$binary" | sha256sum --check --status
+          chmod 700 "$RUNNER_TEMP/$binary"
+      - name: Enroll and verify membership
+        shell: bash
+        env:
+          ASC_KEY_TYPE: team
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+          ASC_STRICT_AUTH: 'true'
+          TESTFLIGHT_TESTER_EMAIL: ${{ secrets.TESTFLIGHT_TESTER_EMAIL }}
+        run: |
+          set +x
+          umask 077
+          fail() { echo "$1" >&2; exit 1; }
+          asc="$RUNNER_TEMP/asc_7.22.1_linux_amd64"
+          app=6852648935
+
+          [[ -n "$ASC_KEY_ID" && -n "$ASC_ISSUER_ID" && -n "$ASC_PRIVATE_KEY" ]] ||
+            fail "App Store Connect credentials are unavailable."
+          [[ "$TESTFLIGHT_TESTER_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]] ||
+            fail "The tester secret must contain one email address."
+
+          if ! "$asc" api GET "/v1/apps/$app" --query 'fields[apps]=bundleId' 2>/dev/null |
+            jq -e --arg app "$app" '.data.type == "apps" and .data.id == $app and
+              .data.attributes.bundleId == "xyz.vidur.stickers"' >/dev/null 2>&1; then
+            fail "The expected App Store Connect app could not be verified."
+          fi
+          user=$(
+            "$asc" api GET /v1/users --query 'fields[users]=username,roles,allAppsVisible' --paginate 2>/dev/null |
+              jq -ce '
+                [.data[] | select(.type == "users" and
+                  ((.attributes.username // "") | ascii_downcase) ==
+                  (env.TESTFLIGHT_TESTER_EMAIL | ascii_downcase))] |
+                select(length == 1) | .[0] |
+                select(any(.attributes.roles[];
+                  . == "ACCOUNT_HOLDER" or . == "ADMIN" or . == "APP_MANAGER" or
+                  . == "DEVELOPER" or . == "MARKETING")) |
+                select(.id | test("^[A-Za-z0-9-]{1,80}$")) |
+                select(.attributes.allAppsVisible | type == "boolean")
+              ' 2>/dev/null
+          ) || fail "An eligible existing App Store Connect user could not be verified."
+
+          if ! jq -e '.attributes.allAppsVisible == true' >/dev/null 2>&1 <<< "$user"; then
+            user_id=$(jq -r '.id' <<< "$user")
+            if ! "$asc" api GET "/v1/users/$user_id/visibleApps" --paginate 2>/dev/null |
+              jq -e --arg app "$app" 'any(.data[]; .type == "apps" and .id == $app)' >/dev/null 2>&1; then
+              fail "The existing user’s access to this app could not be verified."
+            fi
+          fi
+
+          group=$(
+            "$asc" api GET "/v1/apps/$app/betaGroups" \
+              --query 'fields[betaGroups]=name,isInternalGroup,hasAccessToAllBuilds' --paginate 2>/dev/null |
+              jq -er '
+                [.data[] | select(.type == "betaGroups" and .attributes.name == "Centerpoint Internal Setup")] |
+                select(length == 1) | .[0] |
+                select(.attributes.isInternalGroup == true and .attributes.hasAccessToAllBuilds == false) |
+                .id | select(test("^[A-Za-z0-9-]{1,80}$"))
+              ' 2>/dev/null
+          ) || fail "The dedicated internal group with manual build distribution could not be verified."
+
+          directory=$(mktemp -d)
+          trap 'rm -rf -- "$directory"' EXIT
+          csv="$directory/tester.csv"
+          if ! jq -nr '"email,first_name,last_name,groups",
+            ([env.TESTFLIGHT_TESTER_EMAIL,"","",""] | @csv)' > "$csv" 2>/dev/null; then
+            fail "The enrollment input could not be prepared."
+          fi
+          if ! "$asc" testflight testers import --app "$app" --group "$group" --input "$csv" \
+            --confirm --continue-on-error=false >/dev/null 2>&1; then
+            fail "Apple did not accept internal enrollment. Check the internal group’s Invite Testers picker."
+          fi
+          rm -f -- "$csv"
+
+          for delay in 0 2 4 8; do
+            sleep "$delay"
+            if "$asc" api GET "/v1/betaGroups/$group/betaTesters" \
+              --query 'fields[betaTesters]=email' --paginate 2>/dev/null |
+              jq -e 'any(.data[]; .type == "betaTesters" and
+                ((.attributes.email // "") | ascii_downcase) ==
+                (env.TESTFLIGHT_TESTER_EMAIL | ascii_downcase))' >/dev/null 2>&1; then
+              echo "Internal TestFlight membership verified."
+              exit 0
+            fi
+          done
+          fail "The requested group membership could not be verified."
