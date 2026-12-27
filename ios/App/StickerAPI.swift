@@ -13,12 +13,17 @@ struct StickerAPI: Sendable {
         session: URLSession? = nil
     ) {
         self.baseURL = baseURL
+        self.session = session ?? Self.privateSession()
+    }
+
+    /// Keeps no cookies or cache and never follows a redirect with a credential.
+    static func privateSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
         configuration.urlCache = nil
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 90
-        self.session = session ?? URLSession(configuration: configuration, delegate: RejectRedirects(), delegateQueue: nil)
+        return URLSession(configuration: configuration, delegate: RejectRedirects(), delegateQueue: nil)
     }
 
     func catalog() async throws -> [CatalogPack] {
@@ -65,10 +70,9 @@ struct StickerAPI: Sendable {
         _ = try await read(request, limit: 64 * 1024)
     }
 
-    func submit(file: SubmissionFile, invite: String, termsAccepted: Bool, rightsConfirmed: Bool) async throws {
-        let invite = invite.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !invite.isEmpty, invite.utf8.allSatisfy({ (33...126).contains($0) }) else {
-            throw AppIssue.message("Enter a valid invite from the operator.")
+    func submit(file: SubmissionFile, accessToken: String, termsAccepted: Bool, rightsConfirmed: Bool) async throws {
+        guard !accessToken.isEmpty, accessToken.utf8.allSatisfy({ (33...126).contains($0) }) else {
+            throw AppIssue.signInRequired
         }
         guard termsAccepted, rightsConfirmed else {
             throw AppIssue.message("Accept the submission terms and confirm your rights before sending.")
@@ -93,7 +97,7 @@ struct StickerAPI: Sendable {
         var request = URLRequest(url: baseURL.appending(path: "v1/submissions"))
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(invite)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.httpBody = body
         _ = try await read(request, limit: 64 * 1024)
     }
@@ -105,9 +109,12 @@ struct StickerAPI: Sendable {
         }
         switch http.statusCode {
         case 200..<300: break
-        case 401 where request.value(forHTTPHeaderField: "Authorization") != nil,
-             403 where request.value(forHTTPHeaderField: "Authorization") != nil:
-            throw AppIssue.message("The invite was rejected. Check it with the operator.")
+        case 401 where request.value(forHTTPHeaderField: "Authorization") != nil:
+            throw AppIssue.signInRequired
+        case 403 where request.value(forHTTPHeaderField: "Authorization") != nil:
+            throw AppIssue.message("Your account can’t submit stickers. Contact the operator.")
+        case 503 where request.value(forHTTPHeaderField: "Authorization") != nil:
+            throw AppIssue.message("Submissions are unavailable right now. Try again later.")
         case 413: throw AppIssue.message("The server rejected the file size.")
         case 429: throw AppIssue.message("Too many requests. Try again in a moment.")
         default: throw AppIssue.message("The server returned HTTP \(http.statusCode).")

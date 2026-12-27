@@ -66,10 +66,12 @@ struct StickerPack {
 
 enum AppIssue: LocalizedError {
     case message(String)
+    case signInRequired
 
     var errorDescription: String? {
         switch self {
         case .message(let text): text
+        case .signInRequired: "Your sign-in is no longer valid. Sign in again to send this submission."
         }
     }
 }

@@ -14,7 +14,8 @@ final class CenterpointUITests: XCTestCase {
         app.tabBars.buttons["Submit"].tap()
         XCTAssertTrue(app.navigationBars["Submit a Pack"].exists)
         XCTAssertTrue(app.buttons["Choose File"].exists)
-        XCTAssertTrue(app.secureTextFields["Operator invite"].exists)
+        XCTAssertTrue(app.buttons["Sign In"].exists || app.staticTexts["Sign-in is unavailable in this build."].exists)
+        XCTAssertFalse(app.buttons["Sign Out"].exists)
         XCTAssertFalse(app.buttons["Send for Review"].isEnabled)
     }
 

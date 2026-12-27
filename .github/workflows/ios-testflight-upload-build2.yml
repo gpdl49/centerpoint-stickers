@@ -37,6 +37,9 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
           ASC_STRICT_AUTH: 'true'
+          STICKERS_OIDC_ISSUER: ${{ vars.STICKERS_OIDC_ISSUER }}
+          STICKERS_OIDC_CLIENT_ID: ${{ vars.STICKERS_OIDC_CLIENT_ID_IOS }}
+          STICKERS_OIDC_PROJECT_ID: ${{ vars.STICKERS_OIDC_PROJECT_ID }}
         run: |
           set +x
           umask 077
@@ -56,6 +59,7 @@ jobs:
             fail "Build 2 already exists or the lookup failed. Use the verification workflow before uploading again."
           fi
 
+          ios/ci_scripts/oidc_config.sh write
           temporary=$(mktemp -d)
           trap 'rm -rf -- "$temporary"' EXIT
           key="$temporary/AuthKey.p8"
@@ -92,6 +96,7 @@ jobs:
              "$(plutil -type ITSAppUsesNonExemptEncryption "$info")" == bool &&
              "$(plutil -extract ITSAppUsesNonExemptEncryption raw -o - "$info")" == false ]] ||
             fail "The archived bundle ID, version, build, or export declaration did not match."
+          ios/ci_scripts/oidc_config.sh check "$app" || fail "The archived sign-in configuration did not match."
           codesign --verify --strict --deep "$app" >/dev/null 2>&1 || fail "The archive signature did not verify."
           signature=$(codesign -dv --verbose=4 "$app" 2>&1)
           grep -Fxq "TeamIdentifier=$team" <<< "$signature" || fail "The archive signing team did not match."

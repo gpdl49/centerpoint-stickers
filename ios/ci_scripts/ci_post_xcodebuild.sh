@@ -24,4 +24,5 @@ expect() {
 expect CFBundleIdentifier "$(config bundleIdentifier)"
 expect CFBundleVersion "${CI_BUILD_NUMBER:?Missing Cloud build number}"
 expect DTSDKName "$(config sdk)"
+ci_scripts/oidc_config.sh check "$app"
 echo "Verified Xcode Cloud distribution signature, bundle ID, build number and SDK."

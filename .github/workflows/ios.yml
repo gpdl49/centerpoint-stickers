@@ -23,6 +23,11 @@ jobs:
   simulator:
     runs-on: macos-26
     timeout-minutes: 25
+    env:
+      # Test values that are never distributed. They prove the settings reach the built app.
+      STICKERS_OIDC_ISSUER: https://identity.example.invalid
+      STICKERS_OIDC_CLIENT_ID: ios-test-client
+      STICKERS_OIDC_PROJECT_ID: '100000000000000001'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -47,6 +52,10 @@ jobs:
           fi
           xcrun simctl bootstatus "$device" -b
           echo "id=$device" >> "$GITHUB_OUTPUT"
+      - name: Check the configuration script
+        run: ios/ci_scripts/oidc_config_test.sh
+      - name: Write the sign-in configuration
+        run: ios/ci_scripts/oidc_config.sh write
       - name: Build and test
         env:
           SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
@@ -60,6 +69,10 @@ jobs:
             -onlyUsePackageVersionsFromResolvedFile \
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
+      - name: Verify the sign-in configuration in the built app
+        run: |
+          ios/ci_scripts/oidc_config.sh check \
+            "$RUNNER_TEMP/CenterpointDerivedData/Build/Products/Debug-iphonesimulator/CenterpointStickers.app"
       - name: Upload Xcode test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
