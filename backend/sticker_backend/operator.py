@@ -7,7 +7,7 @@ import sys
 from . import moderation
 from .app import digest
 from .moderation import label, slug, valid_emojis
-from .store import connect, database_path, initialize
+from .store import SUBMISSION_SOURCE, connect, database_path, initialize
 
 
 def output(rows):
@@ -28,6 +28,8 @@ def issue_invite(path, args):
             )
         elif args.creator in ("centerpoint", "matrix") or creator["banned"]:
             raise ValueError("This creator cannot receive invites.")
+        elif db.execute("SELECT 1 FROM submitter_accounts WHERE creator_id = ?", (args.creator,)).fetchone():
+            raise ValueError("This creator submits by signing in and cannot receive invites.")
         elif args.publisher and creator["publisher"] != args.publisher:
             raise ValueError("Publisher is already set for this creator.")
         db.execute("INSERT INTO invites (digest, creator_id) VALUES (?, ?)", (digest(token), args.creator))
@@ -43,8 +45,8 @@ def revoke_invites(path, args):
 def review_list(path, args):
     with connect(path) as db:
         output(db.execute(
-            """SELECT id, creator_id, source, status, animated, created_at FROM submissions
-               WHERE status = ? ORDER BY created_at, id LIMIT ? OFFSET ?""",
+            f"""SELECT s.id, s.creator_id, {SUBMISSION_SOURCE} AS source, s.status, s.animated, s.created_at
+                FROM submissions s WHERE s.status = ? ORDER BY s.created_at, s.id LIMIT ? OFFSET ?""",
             (args.status, args.limit, args.offset),
         ))
 

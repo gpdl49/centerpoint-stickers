@@ -11,7 +11,7 @@ Static output is limited to 100 KiB. Animated output is limited to 500 KiB, with
 | `GET /healthz` | None | `200 {"status":"ok"}` if the database is readable |
 | `GET /v1/packs` | Optional repeatable query parameter `blocked_publisher` | `200` catalog of published packs |
 | `GET /media/…` | Follow the catalog's root-relative media URLs | `200` PNG or WebP for a published pack |
-| `POST /v1/submissions` | Invite bearer and multipart `file`, `terms_accepted=true`, `rights_confirmed=true` | `202 {"id":"…","status":"pending"}` |
+| `POST /v1/submissions` | Invite or access token bearer and multipart `file`, `terms_accepted=true`, `rights_confirmed=true` | `202 {"id":"…","status":"pending"}` |
 | `POST /v1/reports` | JSON with `pack_id` and `reason` (1–1,000 characters after trimming) | `202 {"status":"received"}`. Identical reports for the same pack are deduplicated. |
 | `POST /v1/internal/candidates` | Dedicated Matrix bearer and multipart `file` and `event_id` | `202 {"id":"…","duplicate":false}` for a new candidate. `200 {"id":"…","duplicate":true}` returns the original ID on replay. |
 
@@ -45,6 +45,33 @@ A catalog entry looks like this.
 
 Clients can save blocked publisher labels on-device and match them against `publisher` before displaying results. Clients can also send those labels as repeated `blocked_publisher` parameters. This filter is exact and case-sensitive and applies only to the current request. Takedowns and creator bans remove affected packs and media from the service. Copies already installed on devices remain there.
 
+## Account submissions
+
+`POST /v1/submissions` also accepts a signed-in submitter's OpenID Connect access token as the bearer. The multipart fields and the `202` response are the same as for an invite, and invites keep working. Set the issuer, audience and client IDs to enable it. If a setting is missing or invalid, access tokens get `503`, the log names the variables, and everything else keeps working. None of them is secret.
+
+| Variable | Value |
+| --- | --- |
+| `SUBMISSION_OIDC_ISSUER` | HTTPS issuer URL, exactly as in the `iss` claim |
+| `SUBMISSION_OIDC_AUDIENCE` | ID of a Zitadel project used only for sticker submissions |
+| `SUBMISSION_OIDC_CLIENT_IDS` | Comma-separated client IDs of the iOS and Android apps |
+| `SUBMISSION_OIDC_JWKS_URL` | Optional HTTPS signing key URL on the same origin as the issuer. Defaults to Zitadel's `<issuer>/oauth/v2/keys`. |
+
+In Zitadel, register each app as a native client with PKCE, no secret, and the JWT access token type. The apps request the scope `urn:zitadel:iam:org:project:id:<project-id>:aud`. Tokens must be signed with RS256, contain that audience, and have `sub`, `exp`, `iat`, `nbf`, `jti` and a listed `client_id`. Any client of the same issuer can request the audience, so the client check is needed as well. ID tokens are refused, as are opaque and impersonation tokens. Roles and groups in the token are ignored.
+
+| Status | Meaning for the app |
+| --- | --- |
+| `401` | The token is invalid or expired. Refresh it or sign in again. |
+| `403` | The creator is banned. Signing in again doesn't help. |
+| `503` | Account submissions are not configured, or the signing keys could not be fetched. Keep the session and try again later. |
+
+This adds one outbound dependency: HTTPS to the signing key URL, first used for the first account submission. Keys are cached for 5 minutes and redirects are not followed.
+
+The first accepted submission creates a creator for the token's issuer and subject. The database stores only a SHA-256 digest of that pair, and no name, email or token. The public publisher label is random, such as `Contributor 3f9a1c0b77de`. `review-list` shows these submissions with the source `account`. `ban-creator` blocks the account's later submissions and withdraws its packs. These creators can't receive invites, and `revoke-invites` doesn't affect them. An account isn't linked to a creator that the same person used through an invite, so ban both if needed.
+
+Upgrading adds one table and leaves existing rows alone. Earlier versions of the service ignore that table, so rolling back is safe.
+
+The account tests cover access token and ID token validation, signing key rotation and outages, account mapping, bans and the database upgrade. They use generated tokens, so check a real token from each app before release.
+
 ## Run and operate
 
 From the repository root, build the image locally.
@@ -54,7 +81,7 @@ docker build -t centerpoint-stickers .
 docker run --name centerpoint-stickers -p 8080:8080 -v stickers-data:/data centerpoint-stickers
 ```
 
-The container listens on 8080 as UID/GID `10001:10001`. Run one replica with a writable persistent `/data` on a filesystem that supports SQLite WAL and file locking. Mounts must grant the container UID access. `DATA_DIR` overrides `/data` for local development. Back up the database with SQLite's online backup or take a volume snapshot after stopping the service. The only runtime outbound dependency is the OpenID provider, and only when the admin panel is configured.
+The container listens on 8080 as UID/GID `10001:10001`. Run one replica with a writable persistent `/data` on a filesystem that supports SQLite WAL and file locking. Mounts must grant the container UID access. `DATA_DIR` overrides `/data` for local development. Back up the database with SQLite's online backup or take a volume snapshot after stopping the service. The only runtime outbound dependency is the OpenID provider, and only when the admin panel or account submissions are configured.
 
 Set `MATRIX_CANDIDATE_TOKEN` from the same dedicated runtime secret used by the collector. Matrix intake returns `503` until this variable is configured. Route the collector to the service internally. The public ingress needs `/healthz`, `/v1/packs`, `/v1/submissions`, `/v1/reports`, and `/media/`, with at least 8 MiB plus 64 KiB allowed for multipart request bodies. Keep runtime credentials and report or candidate contents out of source control and request logs.
 
