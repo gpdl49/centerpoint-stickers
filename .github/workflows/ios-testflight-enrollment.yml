@@ -1,0 +1,122 @@
+name: Enroll one external TestFlight tester
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ios-testflight-enrollment
+  cancel-in-progress: false
+
+jobs:
+  enroll:
+    if: github.repository == 'gpdl49/centerpoint-stickers' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Install pinned asc CLI
+        shell: bash
+        run: |
+          binary=asc_7.22.1_linux_amd64
+          curl --fail --silent --show-error --location --retry 2 \
+            --output "$RUNNER_TEMP/$binary" \
+            "https://github.com/rorkai/App-Store-Connect-CLI/releases/download/7.22.1/$binary"
+          printf '%s  %s\n' \
+            '32396a2564f07308b5e01a7338e2a647bcf6885125dcf910121e87d807b88593' \
+            "$RUNNER_TEMP/$binary" | sha256sum --check --status
+          chmod 700 "$RUNNER_TEMP/$binary"
+      - name: Enroll and verify membership
+        shell: bash
+        env:
+          ASC_KEY_TYPE: team
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+          ASC_STRICT_AUTH: 'true'
+          TESTFLIGHT_TESTER_EMAIL: ${{ secrets.TESTFLIGHT_TESTER_EMAIL }}
+        run: |
+          set +x
+          umask 077
+          fail() { echo "$1" >&2; exit 1; }
+          asc="$RUNNER_TEMP/asc_7.22.1_linux_amd64"
+          app=6852648935
+
+          [[ -n "$ASC_KEY_ID" && -n "$ASC_ISSUER_ID" && -n "$ASC_PRIVATE_KEY" ]] ||
+            fail "App Store Connect credentials are unavailable."
+          [[ "$TESTFLIGHT_TESTER_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]] ||
+            fail "The tester secret must contain one email address."
+
+          if ! "$asc" api GET "/v1/apps/$app" --query 'fields[apps]=bundleId' 2>/dev/null |
+            jq -e --arg app "$app" '.data.type == "apps" and .data.id == $app and
+              .data.attributes.bundleId == "xyz.vidur.stickers"' >/dev/null 2>&1; then
+            fail "The expected App Store Connect app could not be verified."
+          fi
+          list_groups() {
+            "$asc" api GET "/v1/apps/$app/betaGroups" \
+              --query 'fields[betaGroups]=name,isInternalGroup,publicLinkEnabled' --paginate 2>/dev/null |
+              jq -ce '.data | select(type == "array" and all(.[];
+                .type == "betaGroups" and (.id | type == "string") and
+                (.attributes.name | type == "string") and
+                (.attributes.isInternalGroup | type == "boolean")))' 2>/dev/null
+          }
+          friends_group() {
+            jq -er '
+              [.[] | select(.attributes.name | ascii_downcase == "friends")] |
+              if length == 0 then ""
+              elif length == 1 and .[0].attributes.name == "Friends" and
+                .[0].attributes.isInternalGroup == false and .[0].attributes.publicLinkEnabled == false
+              then .[0].id | select(test("^[A-Za-z0-9-]{1,80}$"))
+              else error("Unexpected Friends group")
+              end
+            ' 2>/dev/null <<< "$groups"
+          }
+          has_internal_group() {
+            jq -e 'any(.[]; .attributes.isInternalGroup)' >/dev/null <<< "$groups"
+          }
+
+          groups=$(list_groups) || fail "TestFlight groups could not be listed."
+          group=$(friends_group) || fail "The Friends group name conflicts or its public link is enabled."
+          if [[ -z "$group" ]]; then
+            if ! has_internal_group; then
+              # Re-read even on a create error in case Apple applied the change.
+              "$asc" testflight groups create --app "$app" --name 'Centerpoint Internal Setup' \
+                --internal --access-all-builds=false >/dev/null 2>&1 || true
+              groups=$(list_groups) || fail "The internal setup group could not be verified."
+              has_internal_group || fail "An internal group could not be created for Apple’s prerequisite."
+            fi
+            group=$(friends_group) || fail "The Friends group name conflicts or its public link is enabled."
+            if [[ -z "$group" ]]; then
+              "$asc" testflight groups create --app "$app" --name Friends \
+                --public-link-enabled=false >/dev/null 2>&1 || true
+              groups=$(list_groups) || fail "The Friends group could not be verified."
+              group=$(friends_group) || fail "The Friends group is ambiguous or its public link is enabled."
+              [[ -n "$group" ]] || fail "The external Friends group could not be created."
+            fi
+          fi
+
+          directory=$(mktemp -d)
+          trap 'rm -rf -- "$directory"' EXIT
+          csv="$directory/tester.csv"
+          if ! jq -nr '"email,first_name,last_name,groups",
+            ([env.TESTFLIGHT_TESTER_EMAIL,"","",""] | @csv)' > "$csv" 2>/dev/null; then
+            fail "The enrollment input could not be prepared."
+          fi
+          if ! "$asc" testflight testers import --app "$app" --group "$group" --input "$csv" \
+            --confirm --continue-on-error=false >/dev/null 2>&1; then
+            fail "Tester enrollment could not be completed."
+          fi
+          rm -f -- "$csv"
+
+          for delay in 0 2 4 8; do
+            sleep "$delay"
+            if "$asc" api GET "/v1/betaGroups/$group/betaTesters" \
+              --query 'fields[betaTesters]=email' --paginate 2>/dev/null |
+              jq -e 'any(.data[]; .type == "betaTesters" and
+                ((.attributes.email // "") | ascii_downcase) ==
+                (env.TESTFLIGHT_TESTER_EMAIL | ascii_downcase))' >/dev/null 2>&1; then
+              echo "External TestFlight membership verified."
+              exit 0
+            fi
+          done
+          fail "The requested group membership could not be verified."
