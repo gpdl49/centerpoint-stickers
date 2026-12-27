@@ -31,6 +31,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import org.json.JSONException
+import net.openid.appauth.AuthorizationException
+import net.openid.appauth.AuthorizationResponse
 import java.io.IOException
 import java.net.UnknownHostException
 import java.util.Locale
@@ -41,6 +43,7 @@ class MainActivity : Activity() {
     private enum class Tab(val label: String) { BROWSE("Browse"), PERSONAL("My packs"), SUBMIT("Submit") }
 
     private val api = CatalogApi()
+    private var signIn: SubmitterSignIn? = null
     private lateinit var store: PackStore
     private val worker = Executors.newSingleThreadExecutor()
     private val previews = Executors.newFixedThreadPool(3)
@@ -57,6 +60,7 @@ class MainActivity : Activity() {
     private var catalogStatus = ""
     private var submissionUri: Uri? = null
     private var submissionLabel: TextView? = null
+    private var account: LinearLayout? = null
     private var personalUris = emptyList<Uri>()
     private var trayUri: Uri? = null
     private var photosLabel: TextView? = null
@@ -66,6 +70,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         store = PackStore(this)
+        signIn = oidcConfig?.let { SubmitterSignIn(this, it) }
         catalog = store.cachedCatalog()
         tab = Tab.entries.getOrElse(savedInstanceState?.getInt("tab") ?: 0) { Tab.BROWSE }
         showTab(tab)
@@ -82,6 +87,7 @@ class MainActivity : Activity() {
         clearBackCallback()
         previews.shutdownNow()
         worker.shutdown()
+        signIn?.close()
         super.onDestroy()
     }
 
@@ -122,6 +128,7 @@ class MainActivity : Activity() {
         backAction = back
         updateBackCallback()
         submissionLabel = null
+        account = null
         photosLabel = null
         trayLabel = null
         root = FrameLayout(this).apply { setBackgroundColor(PAPER) }
@@ -349,13 +356,18 @@ class MainActivity : Activity() {
     private fun submitForm() {
         page("Submit artwork", "Send an original sticker for operator review.")
         submissionUri = null
+        val client = signIn
+        if (client == null) {
+            body.addView(label(
+                "Submissions aren’t available in this version of the app. You can still browse packs and create your own.",
+                16, MUTED,
+            ))
+            return
+        }
+        account = column().also { body.addView(it) }
+        showAccount()
         body.addView(button("Choose an image") { pick(SUBMISSION_IMAGE) })
         submissionLabel = label("Still PNG, JPEG or WebP up to 8 MiB.", 14, MUTED).also { body.addView(it) }
-        val invite = formField("Operator invite", 4096).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-            isSaveEnabled = false
-        }
         body.addView(button("Read submission terms") {
             AlertDialog.Builder(this).setTitle("Submission terms")
                 .setMessage(
@@ -370,22 +382,84 @@ class MainActivity : Activity() {
         val rights = checkbox("I created this artwork and hold the rights to share it.")
         body.addView(button("Send submission", active = true) submission@{
             val selected = submissionUri
-            if (selected == null || invite.text.isBlank() || !terms.isChecked || !rights.isChecked) {
-                message("Choose an image, enter the invite, and check both boxes.")
+            if (selected == null || !terms.isChecked || !rights.isChecked) {
+                message("Choose an image and check both boxes.")
                 return@submission
             }
-            val token = invite.text.toString().trim()
+            val session = SubmitterSessions.current()
+            if (session == null) {
+                showAccount()
+                message("Sign in to send your submission.")
+                return@submission
+            }
             val accepted = terms.isChecked
             val confirmed = rights.isChecked
-            invite.text.clear()
             work("Sending submission", task = {
                 val bytes = StickerImages.read(contentResolver, selected)
-                api.submit(bytes, StickerImages.submissionType(bytes), token, accepted, confirmed)
+                try {
+                    api.submit(bytes, StickerImages.submissionType(bytes), session.accessToken, accepted, confirmed)
+                } catch (error: SessionRejectedException) {
+                    SubmitterSessions.clear(session)
+                    throw error
+                }
+            }, failure = {
+                showAccount()
+                message(it)
             }) {
                 submitForm()
                 message("Submission sent for review.")
             }
         })
+    }
+
+    private fun showAccount() {
+        val section = account ?: return
+        val client = signIn ?: return
+        section.removeAllViews()
+        val session = SubmitterSessions.current()
+        if (session == null) {
+            section.addView(label("Sign in to submit artwork. You don’t need an account for anything else.", 16, MUTED))
+            section.addView(button("Sign in", active = true) {
+                work("Opening sign-in", task = client::signInIntent) { openBrowser(it, SIGN_IN_REQUEST) }
+            })
+        } else {
+            section.addView(label("You’re signed in to submit artwork.", 16, MUTED))
+            section.addView(button("Sign out") { signOut(client, session) })
+        }
+    }
+
+    private fun signOut(client: SubmitterSignIn, session: SubmitterSession) {
+        // Forget the tokens first so that sign-out holds on this device even when offline.
+        SubmitterSessions.clear(session)
+        showAccount()
+        work("Signing out", task = {
+            client.revoke(session)
+            runCatching { client.signOutIntent(session) }.getOrNull()
+        }) { intent ->
+            message("Signed out of this app.")
+            if (intent != null) openBrowser(intent, SIGN_OUT_REQUEST)
+        }
+    }
+
+    private fun openBrowser(intent: Intent, code: Int) {
+        try {
+            startActivityForResult(intent, code)
+        } catch (_: ActivityNotFoundException) {
+            message("Install a web browser to continue.")
+        }
+    }
+
+    private fun finishSignIn(data: Intent?) {
+        val client = signIn ?: return
+        val response = data?.let(AuthorizationResponse::fromIntent)
+        if (response == null) {
+            message(SubmitterSignIn.explain(data?.let(AuthorizationException::fromIntent)))
+            return
+        }
+        work("Signing in", task = { SubmitterSessions.save(client.exchange(response)) }) {
+            showAccount()
+            message("Signed in.")
+        }
     }
 
     private fun pick(code: Int, multiple: Boolean = false) {
@@ -407,6 +481,14 @@ class MainActivity : Activity() {
             val error = data?.getStringExtra("validation_error")
             if (resultCode == RESULT_OK) message("WhatsApp added the pack.")
             else if (error != null) message("WhatsApp rejected this pack. $error")
+            return
+        }
+        if (requestCode == SIGN_IN_REQUEST) {
+            finishSignIn(data)
+            return
+        }
+        if (requestCode == SIGN_OUT_REQUEST) {
+            message("Signed out of this app.")
             return
         }
         if (resultCode != RESULT_OK || data == null) return
@@ -555,6 +637,8 @@ class MainActivity : Activity() {
         is UnknownHostException -> "The service is unreachable. Check your connection and try again."
         is JSONException -> "The server returned an invalid catalog."
         is android.graphics.ImageDecoder.DecodeException -> "The image could not be decoded."
+        is ActivityNotFoundException -> "Install a web browser to continue."
+        is SignInException, is SessionRejectedException -> error.message ?: "Sign in again."
         is IOException -> error.message?.takeIf { it.startsWith("The server") || it == "Too many requests. Try again later." }
             ?: "Couldn’t read the file or reach the service. Try again."
         is IllegalArgumentException -> error.message ?: "Check the selected images and pack details."
@@ -638,7 +722,11 @@ class MainActivity : Activity() {
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
-    private companion object {
+    internal companion object {
+        /** Replaced by instrumented tests. */
+        var oidcConfig = OidcConfig.of(
+            BuildConfig.STICKERS_OIDC_ISSUER, BuildConfig.STICKERS_OIDC_CLIENT_ID, BuildConfig.STICKERS_OIDC_PROJECT_ID,
+        )
         const val PAPER = 0xFFF5F2E8.toInt()
         const val SAGE = 0xFFDFE9D9.toInt()
         const val INK = 0xFF204437.toInt()
@@ -648,5 +736,7 @@ class MainActivity : Activity() {
         const val PERSONAL_IMAGES = 101
         const val TRAY_IMAGE = 102
         const val WHATSAPP_REQUEST = 200
+        const val SIGN_IN_REQUEST = 300
+        const val SIGN_OUT_REQUEST = 301
     }
 }
