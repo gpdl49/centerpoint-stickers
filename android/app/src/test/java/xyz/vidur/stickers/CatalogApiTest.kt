@@ -45,12 +45,14 @@ class CatalogApiTest {
         assertEquals("1", pack.version)
         assertFalse(pack.animated)
         assertEquals(listOf("🙂"), pack.stickers.single().emojis)
-        assertEquals("GET", server.takeRequest().method)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertNull(request.getHeader("Authorization"))
         assertArrayEquals("four".toByteArray(), api.asset(pack.trayUrl, 4))
         assertThrows(IllegalArgumentException::class.java) { api.asset(pack.trayUrl, 3) }
     }
 
-    @Test fun postsReportAsJsonWithoutInvite() {
+    @Test fun postsReportAsJsonAnonymously() {
         api.report("slug", "  Original work attribution concern  ")
         val request = server.takeRequest()
         val body = JSONObject(request.body.readUtf8())
@@ -63,10 +65,10 @@ class CatalogApiTest {
 
     @Test fun postsMultipartWithBinaryFileAndBothConsents() {
         val file = byteArrayOf(0, -1, 1)
-        api.submit(file, "image/webp", "test-invite", terms = true, rights = true)
+        api.submit(file, "image/webp", "test-access-token", terms = true, rights = true)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
-        assertEquals("Bearer test-invite", request.getHeader("Authorization"))
+        assertEquals("Bearer test-access-token", request.getHeader("Authorization"))
         assertTrue(request.getHeader("Content-Type").orEmpty().startsWith("multipart/form-data; boundary="))
         val parts = request.body.readString(Charsets.ISO_8859_1)
         assertTrue(parts.contains("name=\"terms_accepted\"\r\n\r\ntrue"))
@@ -77,12 +79,35 @@ class CatalogApiTest {
 
     @Test fun rejectsMissingConsentWithoutSendingAndRejectsForeignOrRedirectedMedia() {
         assertThrows(IllegalArgumentException::class.java) {
-            api.submit(byteArrayOf(0), "image/png", "test-invite", terms = true, rights = false)
+            api.submit(byteArrayOf(0), "image/png", "test-access-token", terms = true, rights = false)
         }
         assertThrows(IllegalArgumentException::class.java) { api.asset("https://example.invalid/tray.png", 100) }
         assertEquals(0, server.requestCount)
         assertThrows(IOException::class.java) { api.asset("/redirect", 100) }
         assertEquals(1, server.requestCount)
+    }
+
+    @Test fun distinguishesRejectedSessionFromDeniedAccount() {
+        fun submitWithStatus(code: Int) {
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = MockResponse().setResponseCode(code)
+            }
+            api.submit(byteArrayOf(0), "image/png", "test-access-token", terms = true, rights = true)
+        }
+        assertThrows(SessionRejectedException::class.java) { submitWithStatus(401) }
+        listOf(403, 503).forEach { code ->
+            val error = assertThrows(IOException::class.java) { submitWithStatus(code) }
+            assertFalse(error is SessionRejectedException)
+        }
+    }
+
+    @Test fun rejectsUnsafeTokensWithoutSending() {
+        listOf("", "a b", "a\r\nX-Injected: 1", "a".repeat(MAX_ACCESS_TOKEN + 1)).forEach { token ->
+            assertThrows(IllegalArgumentException::class.java) {
+                api.submit(byteArrayOf(0), "image/png", token, terms = true, rights = true)
+            }
+        }
+        assertEquals(0, server.requestCount)
     }
 
     private companion object {

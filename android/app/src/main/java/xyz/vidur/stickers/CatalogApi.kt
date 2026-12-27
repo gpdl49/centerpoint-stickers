@@ -62,6 +62,11 @@ internal fun InputStream.readLimited(limit: Int): ByteArray {
     }
 }
 
+internal const val MAX_ACCESS_TOKEN = 16 * 1024
+
+/** The server no longer accepts the submitter's access token. */
+internal class SessionRejectedException : IOException("Your sign-in has expired. Sign in again to submit.")
+
 internal class CatalogApi(private val origin: URI = URI("https://stickers.vidur.xyz")) {
     fun catalog(): String = request("/v1/packs") { connection ->
         receive(connection, 4 * 1024 * 1024).toString(Charsets.UTF_8)
@@ -79,10 +84,10 @@ internal class CatalogApi(private val origin: URI = URI("https://stickers.vidur.
         }
     }
 
-    fun submit(file: ByteArray, mime: String, invite: String, terms: Boolean, rights: Boolean) {
+    fun submit(file: ByteArray, mime: String, accessToken: String, terms: Boolean, rights: Boolean) {
         require(terms && rights) { "Accept the submission terms and confirm you own the artwork." }
-        require(invite.isNotBlank() && invite.length <= 4096 && invite.none { it <= ' ' || it >= '\u007f' }) {
-            "Enter a valid operator invite."
+        require(accessToken.isNotBlank() && accessToken.length <= MAX_ACCESS_TOKEN && accessToken.none { it <= ' ' || it >= '\u007f' }) {
+            "Sign in again to submit."
         }
         require(file.isNotEmpty() && file.size <= MAX_UPLOAD) { "Choose a file up to 8 MiB." }
         val extension = when (mime) {
@@ -102,13 +107,18 @@ internal class CatalogApi(private val origin: URI = URI("https://stickers.vidur.
         request("/v1/submissions") { connection ->
             connection.requestMethod = "POST"
             connection.doOutput = true
-            connection.setRequestProperty("Authorization", "Bearer $invite")
+            connection.setRequestProperty("Authorization", "Bearer $accessToken")
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             connection.setFixedLengthStreamingMode(start.size + file.size + end.size)
             connection.outputStream.use { output ->
                 output.write(start)
                 output.write(file)
                 output.write(end)
+            }
+            when (connection.responseCode) {
+                401 -> throw SessionRejectedException()
+                403 -> throw IOException("The server doesn’t allow this account to submit artwork.")
+                503 -> throw IOException("The server can’t accept submissions right now. Try again later.")
             }
             checkStatus(connection)
         }
@@ -132,7 +142,7 @@ internal class CatalogApi(private val origin: URI = URI("https://stickers.vidur.
         if (code in 200..299) return
         throw IOException(
             when (code) {
-                401, 403 -> "The server denied access. Check with the operator if you are submitting."
+                401, 403 -> "The server denied access."
                 413 -> "The server rejected the file size."
                 429 -> "Too many requests. Try again later."
                 else -> "The server returned HTTP $code."
