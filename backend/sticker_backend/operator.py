@@ -7,7 +7,7 @@ import sys
 from . import moderation
 from .app import digest
 from .moderation import label, slug, valid_emojis
-from .store import connect, database_path, initialize
+from .store import SUBMISSION_SOURCE, connect, database_path, initialize
 
 
 def output(rows):
@@ -43,8 +43,6 @@ def revoke_invites(path, args):
 
 
 def review_list(path, args):
-    from .store import SUBMISSION_SOURCE  # Kept out of the import block, which #13 also edits.
-
     with connect(path) as db:
         output(db.execute(
             f"""SELECT s.id, s.creator_id, {SUBMISSION_SOURCE} AS source, s.status, s.animated, s.created_at

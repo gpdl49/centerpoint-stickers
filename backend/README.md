@@ -81,7 +81,7 @@ docker build -t centerpoint-stickers .
 docker run --name centerpoint-stickers -p 8080:8080 -v stickers-data:/data centerpoint-stickers
 ```
 
-The container listens on 8080 as UID/GID `10001:10001`. Run one replica with a writable persistent `/data` on a filesystem that supports SQLite WAL and file locking. Mounts must grant the container UID access. `DATA_DIR` overrides `/data` for local development. Back up the database with SQLite's online backup or take a volume snapshot after stopping the service. The only runtime outbound dependency is the OpenID provider, and only when the admin panel is configured.
+The container listens on 8080 as UID/GID `10001:10001`. Run one replica with a writable persistent `/data` on a filesystem that supports SQLite WAL and file locking. Mounts must grant the container UID access. `DATA_DIR` overrides `/data` for local development. Back up the database with SQLite's online backup or take a volume snapshot after stopping the service. The only runtime outbound dependency is the OpenID provider, and only when the admin panel or account submissions are configured.
 
 Set `MATRIX_CANDIDATE_TOKEN` from the same dedicated runtime secret used by the collector. Matrix intake returns `503` until this variable is configured. Route the collector to the service internally. The public ingress needs `/healthz`, `/v1/packs`, `/v1/submissions`, `/v1/reports`, and `/media/`, with at least 8 MiB plus 64 KiB allowed for multipart request bodies. Keep runtime credentials and report or candidate contents out of source control and request logs.
 
