@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: ios-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   simulator:
@@ -45,6 +45,7 @@ jobs:
             echo "No compatible iPhone simulator is installed." >&2
             exit 1
           fi
+          xcrun simctl bootstatus "$device" -b
           echo "id=$device" >> "$GITHUB_OUTPUT"
       - name: Build and test
         env:
