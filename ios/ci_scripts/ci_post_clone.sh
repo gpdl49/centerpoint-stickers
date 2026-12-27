@@ -12,7 +12,7 @@ from pathlib import Path
 config = json.loads(Path("cloud.json").read_text())
 number = os.environ.get("CI_BUILD_NUMBER", "")
 if not re.fullmatch(r"[1-9][0-9]{0,3}", number) or int(number) < config["minimumBuildNumber"]:
-    raise SystemExit("Set the Cloud build number above all existing uploads (minimum 2).")
+    raise SystemExit(f"Set the Cloud build number above all existing uploads (minimum {config['minimumBuildNumber']}).")
 project = Path(config["project"]) / "project.pbxproj"
 content, count = re.subn(r"(?m)^(\s*CURRENT_PROJECT_VERSION = )1;$", rf"\g<1>{number};", project.read_text())
 if count != 2:

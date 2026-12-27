@@ -1,4 +1,4 @@
-name: Assign first internal TestFlight build
+name: Verify and assign internal TestFlight build
 
 on:
   workflow_dispatch:
@@ -8,6 +8,11 @@ on:
         type: choice
         options: [diagnose, assign]
         default: diagnose
+      build_number:
+        description: Exact build number for Centerpoint Stickers iOS 1.0
+        type: string
+        default: '2'
+        required: true
 
 permissions: {}
 
@@ -36,6 +41,7 @@ jobs:
         shell: bash
         env:
           OPERATION: ${{ inputs.operation }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
           ASC_KEY_TYPE: team
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -48,6 +54,7 @@ jobs:
           asc="$RUNNER_TEMP/asc_7.22.1_linux_amd64"
           [[ "$OPERATION" == diagnose || "$OPERATION" == assign ]] || fail "Select diagnose or assign explicitly."
 
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]] || fail "Enter a build number from 1 to 9999."
           app=6852648935
 
           [[ -n "$ASC_KEY_ID" && -n "$ASC_ISSUER_ID" && -n "$ASC_PRIVATE_KEY" ]] ||
@@ -89,28 +96,28 @@ jobs:
 
           build=""
           for ((attempt=1; attempt<=20; attempt++)); do
-            response=$("$asc" builds list --app "$app" --platform IOS --version 1.0 --build-number 1 \
+            response=$("$asc" builds list --app "$app" --platform IOS --version 1.0 --build-number "$BUILD_NUMBER" \
               --processing-state all --fields version,processingState,expired,buildAudienceType,usesNonExemptEncryption --output json 2>/dev/null) ||
               fail "Build lookup failed."
-            state=$(jq -er '
+            state=$(jq -er --arg number "$BUILD_NUMBER" '
               if (.data | type) != "array" then error("Invalid response")
               elif (.data | length) == 0 then "PENDING"
-              elif (.data | length) == 1 and .data[0].type == "builds" and .data[0].attributes.version == "1"
+              elif (.data | length) == 1 and .data[0].type == "builds" and .data[0].attributes.version == $number
               then .data[0].attributes.processingState
               else error("Unexpected build result")
-              end' 2>/dev/null <<< "$response") || fail "The first iOS build could not be identified."
+              end' 2>/dev/null <<< "$response") || fail "The requested iOS build could not be identified."
             case "$state" in
               PENDING|PROCESSING) sleep 20 ;;
               VALID)
                 build=$(jq -er '.data[0] | select(.attributes.expired == false and
                   .attributes.buildAudienceType == "INTERNAL_ONLY") |
                   .id | select(test("^[A-Za-z0-9-]{1,80}$"))' 2>/dev/null <<< "$response") ||
-                  fail "Build 1 is expired or is not marked TestFlight Internal Only."
+                  fail "Build $BUILD_NUMBER is expired or is not marked TestFlight Internal Only."
                 break ;;
-              *) fail "Apple did not process build 1 successfully." ;;
+              *) fail "Apple did not process build $BUILD_NUMBER successfully." ;;
             esac
           done
-          [[ -n "$build" ]] || fail "Build 1 is still processing or has not arrived."
+          [[ -n "$build" ]] || fail "Build $BUILD_NUMBER is still processing or has not arrived."
 
           detail=$("$asc" api GET "/v1/builds/$build/buildBetaDetail" \
             --query 'fields[buildBetaDetails]=internalBuildState' 2>/dev/null) ||
@@ -120,13 +127,13 @@ jobs:
             fail "Apple’s internal readiness status was missing."
           encryption=$(jq -r '.data[0].attributes.usesNonExemptEncryption |
             if type == "boolean" then tostring else "unspecified" end' <<< "$response")
-          echo "Build 1: VALID, INTERNAL_ONLY, internal status $readiness, non-exempt encryption $encryption."
+          echo "Build $BUILD_NUMBER: VALID, INTERNAL_ONLY, internal status $readiness, non-exempt encryption $encryption."
           if [[ "$OPERATION" == diagnose ]]; then exit 0; fi
           case "$readiness" in
             READY_FOR_BETA_TESTING|IN_BETA_TESTING) ;;
             MISSING_EXPORT_COMPLIANCE|IN_EXPORT_COMPLIANCE_REVIEW)
-              fail "Open TestFlight → iOS Builds → 1.0 (1) → Manage to check export compliance. This workflow makes no declaration." ;;
-            *) fail "Apple does not currently mark build 1 ready for internal testing." ;;
+              fail "Open TestFlight → iOS Builds → 1.0 ($BUILD_NUMBER) → Manage to check export compliance. This workflow makes no declaration." ;;
+            *) fail "Apple does not currently mark build $BUILD_NUMBER ready for internal testing." ;;
           esac
           [[ -n "$TESTFLIGHT_TESTER_EMAIL" ]] || fail "The tester secret is unavailable."
 
@@ -184,4 +191,4 @@ jobs:
             done
           fi
           linked || fail "Apple has not confirmed internal build assignment. Check the readiness status and Apple error code above."
-          echo "Verified Centerpoint Stickers 1.0 (1) in the internal testing group."
+          echo "Verified Centerpoint Stickers 1.0 ($BUILD_NUMBER) in the internal testing group."
