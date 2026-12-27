@@ -81,7 +81,7 @@ docker build -t centerpoint-stickers .
 docker run --name centerpoint-stickers -p 8080:8080 -v stickers-data:/data centerpoint-stickers
 ```
 
-The container listens on 8080 as UID/GID `10001:10001`. Run one replica with a writable persistent `/data` on a filesystem that supports SQLite WAL and file locking. Mounts must grant the container UID access. `DATA_DIR` overrides `/data` for local development. Back up the database with SQLite's online backup or take a volume snapshot after stopping the service. There are no runtime outbound dependencies.
+The container listens on 8080 as UID/GID `10001:10001`. Run one replica with a writable persistent `/data` on a filesystem that supports SQLite WAL and file locking. Mounts must grant the container UID access. `DATA_DIR` overrides `/data` for local development. Back up the database with SQLite's online backup or take a volume snapshot after stopping the service. The only runtime outbound dependency is the OpenID provider, and only when the admin panel is configured.
 
 Set `MATRIX_CANDIDATE_TOKEN` from the same dedicated runtime secret used by the collector. Matrix intake returns `503` until this variable is configured. Route the collector to the service internally. The public ingress needs `/healthz`, `/v1/packs`, `/v1/submissions`, `/v1/reports`, and `/media/`, with at least 8 MiB plus 64 KiB allowed for multipart request bodies. Keep runtime credentials and report or candidate contents out of source control and request logs.
 
@@ -99,6 +99,27 @@ docker exec centerpoint-stickers python -m sticker_backend.operator reports
 
 Publication uses approved stickers from one creator and takes their supplied order and emoji tags. Replace the example IDs with submission IDs from `review-list`. Publish to the same pack ID and creator to update the pack and increment its version. Use `takedown PACK_ID` to permanently withdraw one pack ID, or `ban-creator CREATOR_ID` to revoke that creator's invites and withdraw all their packs from the public catalog. The operator review records remain available.
 
+## Admin panel
+
+`/admin` lets operators review private submissions, publish and update packs, read reports and take packs down from a browser. It applies the same rules as the operator commands. Matrix images need a rights confirmation before approval. Sticker decisions and takedowns can't be undone. The panel offers approved stickers that aren't in any pack yet. Use the operator commands to reuse a sticker, issue or revoke invites, or ban a creator.
+
+Set all of these variables to enable it. If any is missing or invalid, everything under `/admin` returns `503`, the log names the variables, and the rest of the API keeps working.
+
+| Variable | Value |
+| --- | --- |
+| `ADMIN_PUBLIC_URL` | Public HTTPS origin, such as `https://stickers.vidur.xyz` |
+| `ADMIN_OIDC_ISSUER` | Issuer URL exactly as in the provider's discovery document |
+| `ADMIN_OIDC_CLIENT_ID` | Web client ID |
+| `ADMIN_OIDC_CLIENT_SECRET` | Web client secret |
+| `ADMIN_SESSION_SECRET` | At least 32 random characters, such as the output of `openssl rand -hex 32` |
+| `ADMIN_OPERATOR_SUBJECTS` | Comma-separated user IDs (`sub` claims) of the allowed operators |
+
+In Zitadel, create a Web application that uses the authorization code flow with Basic client authentication. Register `<ADMIN_PUBLIC_URL>/admin/auth/callback` as the redirect URI. The panel also uses PKCE and requests only the `openid` scope. Someone who signs in without being listed gets `403` and sees their user ID, which you can add to `ADMIN_OPERATOR_SUBJECTS`.
+
+Route `/admin` and everything below it to the service, and allow HTTPS from the service to the issuer. The issuer is first contacted at sign-in, so an outage there doesn't affect startup. Sessions end after 2 hours. Signing out clears the panel's cookie but not the Zitadel session. To revoke access sooner, remove the user ID and restart the service, or change `ADMIN_SESSION_SECRET` to sign everyone out. Each sign-in and moderation action is logged with the operator's user ID.
+
+For local development, `ADMIN_PUBLIC_URL` and `ADMIN_OIDC_ISSUER` may use plain HTTP on `localhost` or `127.0.0.1`.
+
 ## Checks and release gates
 
 Run the backend tests with Python 3.14 and uv from `backend/`.
@@ -108,6 +129,6 @@ uv sync --locked --python 3.14
 uv run --locked python -m unittest discover -s tests -v
 ```
 
-The test suite covers the original seed and media constraints, upload validation, EXIF and metadata handling, animation timing, separate credentials, concurrent candidate replays, operator review and homogeneous pack publication, static tray generation, migration of existing static packs, reporting, takedowns, and restart persistence. GitHub Actions builds and tests the container on Linux amd64 and arm64. The container smoke test checks that an operator takedown persists when the container is replaced using the same volume.
+The test suite covers the original seed and media constraints, upload validation, EXIF and metadata handling, animation timing, separate credentials, concurrent candidate replays, operator review and homogeneous pack publication, static tray generation, migration of existing static packs, reporting, takedowns, and restart persistence. The admin tests sign in through a loopback OpenID provider and cover token validation, operator authorization, session expiry, CSRF checks, disabled configuration and each moderation action. GitHub Actions builds and tests the container on Linux amd64 and arm64. The container smoke test checks that an operator takedown persists when the container is replaced using the same volume, and that `/admin` returns `503` without configuration.
 
 Successful backend CI on `main` publishes `ghcr.io/gpdl49/centerpoint-stickers` under `sha-<commit>` and `main`. Pin the manifest digest in deployment. Before activation, verify GHCR pull access, writable storage, health and catalog/media over HTTPS, and collector relay and replay of an animated sticker against the internal route. On actual Android and iOS devices, verify WhatsApp imports static and animated packs, shows static tray art, sends and plays the stickers, and reflects publisher blocks in the app catalog. Android signing and the Google Play review, iOS signing and App Store review, and each store's applicable moderation and listing checks remain release gates.

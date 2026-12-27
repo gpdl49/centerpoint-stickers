@@ -7,6 +7,7 @@ from uuid import uuid4
 from flask import Flask, abort, request, url_for
 from werkzeug.exceptions import HTTPException
 
+from . import admin
 from .images import MAX_UPLOAD_BYTES, InvalidImage, normalize
 from .store import MATRIX_CREATOR, PUBLIC_PACK, connect, database_path, initialize
 from .accounts import InvalidToken, KeysUnavailable, add_creator, find_creator, is_jwt, load_verifier
@@ -93,6 +94,7 @@ def create_app():
             "Account submissions are disabled. Missing or invalid: %s", ", ".join(invalid_settings)
         )
     initialize(path)
+    admin.register(app, path)
 
     @app.errorhandler(HTTPException)
     def http_error(error):

@@ -1,0 +1,10 @@
+{% extends "admin/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block main %}
+<section class="panel">
+  <h1>Sign in to review stickers</h1>
+  {% if request.method == "POST" %}<p>Your session has ended, so nothing was changed.</p>{% endif %}
+  <p>Only approved sticker operators have access.</p>
+  <a class="button primary" href="{{ url_for('admin.login') }}">Sign in</a>
+</section>
+{% endblock %}

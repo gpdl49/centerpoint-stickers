@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% block title %}New pack{% endblock %}
+{% block main %}
+<h1>New pack</h1>
+<p>A pack uses 3–30 approved stickers from one creator, all static or all animated.</p>
+<ul class="rows">
+  {% for source in sources %}
+  <li>
+    <div>
+      <h2>{% if source.ready >= 3 %}<a href="{{ url_for('admin.new_pack', creator=source.id, animated=source.animated) }}">{{ source.publisher }}, {{ "animated" if source.animated else "static" }}</a>{% else %}{{ source.publisher }}, {{ "animated" if source.animated else "static" }}{% endif %}</h2>
+      <p class="meta">{{ source.ready }} approved and not in a pack{% if source.ready < 3 %}. At least 3 are needed.{% endif %}</p>
+    </div>
+  </li>
+  {% else %}
+  <li>No approved stickers are waiting for a pack.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

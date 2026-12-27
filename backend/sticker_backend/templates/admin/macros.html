@@ -1,0 +1,13 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ session.csrf }}">{% endmacro %}
+{% macro pager(page, more, endpoint) %}
+{% if page > 1 or more %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a class="button" href="{{ url_for(endpoint, page=page - 1, **kwargs) }}">Previous</a>{% endif %}
+  <span>Page {{ page }}</span>
+  {% if more %}<a class="button" href="{{ url_for(endpoint, page=page + 1, **kwargs) }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+{% macro state(withdrawn, banned) %}
+{% if withdrawn %}<span class="tag bad">Taken down</span>{% elif banned %}<span class="tag bad">Creator banned</span>{% else %}<span class="tag good">Live</span>{% endif %}
+{% endmacro %}
