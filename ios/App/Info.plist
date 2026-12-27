@@ -12,6 +12,9 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>LSApplicationQueriesSchemes</key><array><string>whatsapp</string></array>
+    <key>STICKERS_OIDC_ISSUER</key><string>$(STICKERS_OIDC_ISSUER)</string>
+    <key>STICKERS_OIDC_CLIENT_ID</key><string>$(STICKERS_OIDC_CLIENT_ID)</string>
+    <key>STICKERS_OIDC_PROJECT_ID</key><string>$(STICKERS_OIDC_PROJECT_ID)</string>
     <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
     <key>UILaunchScreen</key><dict/>
     <key>UISupportedInterfaceOrientations</key>

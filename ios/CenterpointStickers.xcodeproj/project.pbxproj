@@ -24,6 +24,10 @@
 		E367765FBB63590478E29D65 /* WhatsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3827AD675EC9E1564AA0EA /* WhatsApp.swift */; };
 		F1486E02D379003760387AC4 /* StickerAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12F1AEB1E90758FD9F1FAEA7 /* StickerAPITests.swift */; };
 		FFDB06E54175860ED3230A2F /* PersonalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F634DF1566BAF3311F6BA29 /* PersonalView.swift */; };
+		A1D0C0DE0000000000000001 /* SubmitterSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000002 /* SubmitterSession.swift */; };
+		A1D0C0DE0000000000000003 /* SubmitterSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000004 /* SubmitterSessionTests.swift */; };
+		A1D0C0DE0000000000000005 /* AppAuth-Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000006 /* AppAuth-Notices.txt */; };
+		A1D0C0DE000000000000000A /* AppAuth in Frameworks */ = {isa = PBXBuildFile; productRef = A1D0C0DE0000000000000009 /* AppAuth */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,6 +67,10 @@
 		D7E20AAB0B52A6605F59560E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		F392395DD90C25E1A72A9825 /* original-motion.webp */ = {isa = PBXFileReference; path = "original-motion.webp"; sourceTree = "<group>"; };
 		FB59E325935064053535C024 /* StickerImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerImages.swift; sourceTree = "<group>"; };
+		A1D0C0DE0000000000000002 /* SubmitterSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmitterSession.swift; sourceTree = "<group>"; };
+		A1D0C0DE0000000000000004 /* SubmitterSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmitterSessionTests.swift; sourceTree = "<group>"; };
+		A1D0C0DE0000000000000006 /* AppAuth-Notices.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "AppAuth-Notices.txt"; sourceTree = "<group>"; };
+		A1D0C0DE0000000000000007 /* OIDC.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = OIDC.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -71,6 +79,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				92D13FAB689ED9D0FAE66BF5 /* libwebp in Frameworks */,
+				A1D0C0DE000000000000000A /* AppAuth in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -107,6 +116,8 @@
 				CCE43740F70B37C6DCD32542 /* StickerAPI.swift */,
 				FB59E325935064053535C024 /* StickerImages.swift */,
 				6E4C4C555DCE0F8C23022451 /* SubmissionView.swift */,
+				A1D0C0DE0000000000000002 /* SubmitterSession.swift */,
+				A1D0C0DE0000000000000006 /* AppAuth-Notices.txt */,
 				3D3827AD675EC9E1564AA0EA /* WhatsApp.swift */,
 			);
 			path = App;
@@ -118,6 +129,7 @@
 				72921A155766E0D8B5A38E10 /* App */,
 				F51FF823F45CCC2ED42FD530 /* Tests */,
 				3C507338251669C233CAA545 /* UITests */,
+				A1D0C0DE0000000000000007 /* OIDC.xcconfig */,
 				EAA5AB36DD4EA266AE0F026D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -137,6 +149,7 @@
 			children = (
 				12F1AEB1E90758FD9F1FAEA7 /* StickerAPITests.swift */,
 				3EB613211C19FA9885D3F682 /* StickerTests.swift */,
+				A1D0C0DE0000000000000004 /* SubmitterSessionTests.swift */,
 				64619E8FF7120E7204F78ECF /* Fixtures */,
 			);
 			path = Tests;
@@ -160,6 +173,7 @@
 			name = CenterpointStickers;
 			packageProductDependencies = (
 				57F9D27E91513D9AA01BF58C /* libwebp */,
+				A1D0C0DE0000000000000009 /* AppAuth */,
 			);
 			productName = CenterpointStickers;
 			productReference = BCF850AEA0CE62EE3DC36384 /* CenterpointStickers.app */;
@@ -227,6 +241,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				183FF40AF1D07480C44E6C51 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */,
+				A1D0C0DE0000000000000008 /* XCRemoteSwiftPackageReference "AppAuth-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EAA5AB36DD4EA266AE0F026D /* Products */;
@@ -256,6 +271,7 @@
 				381DCFF58B4D984837B89166 /* Assets.xcassets in Resources */,
 				6A2703CC2EB36F2C5D2101DF /* PrivacyInfo.xcprivacy in Resources */,
 				285DC33E916A4D84A4247631 /* WebP-Notices.txt in Resources */,
+				A1D0C0DE0000000000000005 /* AppAuth-Notices.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -268,6 +284,7 @@
 			files = (
 				F1486E02D379003760387AC4 /* StickerAPITests.swift in Sources */,
 				32EEF37584C2EFEB04E56392 /* StickerTests.swift in Sources */,
+				A1D0C0DE0000000000000003 /* SubmitterSessionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -283,6 +300,7 @@
 				098608BF0BBAD3EF8EAE31DD /* StickerAPI.swift in Sources */,
 				1F65D9A9B3E1AC08A4ACE616 /* StickerImages.swift in Sources */,
 				29163989D0B24CEF32674332 /* SubmissionView.swift in Sources */,
+				A1D0C0DE0000000000000001 /* SubmitterSession.swift in Sources */,
 				E367765FBB63590478E29D65 /* WhatsApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -422,6 +440,7 @@
 		};
 		7B1BA185D998E4640496115B /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1D0C0DE0000000000000007 /* OIDC.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -456,6 +475,7 @@
 		};
 		C73AE658D3A63971E18C168F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1D0C0DE0000000000000007 /* OIDC.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -586,6 +606,14 @@
 				version = 1.6.0;
 			};
 		};
+		A1D0C0DE0000000000000008 /* XCRemoteSwiftPackageReference "AppAuth-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/openid/AppAuth-iOS.git";
+			requirement = {
+				kind = exactVersion;
+				version = 3.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -593,6 +621,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 183FF40AF1D07480C44E6C51 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */;
 			productName = libwebp;
+		};
+		A1D0C0DE0000000000000009 /* AppAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1D0C0DE0000000000000008 /* XCRemoteSwiftPackageReference "AppAuth-iOS" */;
+			productName = AppAuth;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

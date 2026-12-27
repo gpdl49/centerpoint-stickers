@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# Workflow variables reach these scripts, not build settings, so every action needs the generated file.
+"$(dirname "$0")/oidc_config.sh" write
 [[ "${CI_XCODEBUILD_ACTION:-}" == archive ]] || exit 0
 cd "$(dirname "$0")/.."
 [[ "${CI_BRANCH:-}" == main ]] || { echo "Cloud delivery archives require main." >&2; exit 1; }

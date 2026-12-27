@@ -54,11 +54,11 @@ final class StickerAPITests: XCTestCase {
         XCTAssertEqual(entries.compactMap { $0["emojis"] as? [String] }, [["🟢"], ["🔶"], []])
     }
 
-    func testSubmissionHasOnlyDocumentedFieldsAndInvite() async throws {
+    func testSubmissionHasOnlyDocumentedFieldsAndAccessToken() async throws {
         let api = stub { request in
             XCTAssertEqual(request.httpMethod, "POST")
             XCTAssertEqual(request.url?.path, "/v1/submissions")
-            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer fixture-invite")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer fixture.access-token")
             let contentType = try XCTUnwrap(request.value(forHTTPHeaderField: "Content-Type"))
             let boundary = try XCTUnwrap(contentType.components(separatedBy: "boundary=").last)
             XCTAssertTrue(contentType.hasPrefix("multipart/form-data;"))
@@ -83,10 +83,10 @@ final class StickerAPITests: XCTestCase {
             return (201, Data())
         }
         let file = try SubmissionFile(name: "my pack.zip", data: Data("original fixture bytes".utf8))
-        try await api.submit(file: file, invite: " fixture-invite ", termsAccepted: true, rightsConfirmed: true)
+        try await api.submit(file: file, accessToken: "fixture.access-token", termsAccepted: true, rightsConfirmed: true)
     }
 
-    func testReportJSONWithoutInvite() async throws {
+    func testReportJSONWithoutAuthorization() async throws {
         let api = stub { request in
             XCTAssertEqual(request.httpMethod, "POST")
             XCTAssertEqual(request.url?.path, "/v1/reports")
@@ -105,9 +105,23 @@ final class StickerAPITests: XCTestCase {
         await expectError { _ = try await api.media("//example.org/media/icon.png") }
         await expectError { _ = try await api.media("https://stickers.vidur.xyz:444/media/icon.png") }
         let file = try SubmissionFile(name: "fixture.png", data: Data([1]))
-        await expectError { try await api.submit(file: file, invite: "fixture-invite", termsAccepted: true, rightsConfirmed: false) }
-        await expectError { try await api.submit(file: file, invite: "inv\nite", termsAccepted: true, rightsConfirmed: true) }
+        await expectError { try await api.submit(file: file, accessToken: "fixture-token", termsAccepted: true, rightsConfirmed: false) }
+        await expectError { try await api.submit(file: file, accessToken: "fixture-token", termsAccepted: false, rightsConfirmed: true) }
+        await expectError { try await api.submit(file: file, accessToken: "tok\nen", termsAccepted: true, rightsConfirmed: true) }
         await expectError { try await api.report(packID: "slug", reason: "  ") }
+    }
+
+    func testOnlyARefusedTokenAsksForSignIn() async throws {
+        let file = try SubmissionFile(name: "fixture.png", data: Data([1]))
+        for (status, needsSignIn) in [(401, true), (403, false), (503, false)] {
+            let api = stub { _ in (status, Data()) }
+            do {
+                try await api.submit(file: file, accessToken: "fixture-token", termsAccepted: true, rightsConfirmed: true)
+                XCTFail("Expected HTTP \(status) to fail.")
+            } catch {
+                if case AppIssue.signInRequired = error { XCTAssertTrue(needsSignIn) } else { XCTAssertFalse(needsSignIn) }
+            }
+        }
     }
 
     func testOversizedAndNonSuccessfulResponses() async {

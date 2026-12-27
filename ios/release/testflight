@@ -47,11 +47,15 @@ check_app() {
         fail "The app bundle identifier must be $bundle."
     [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$info")" == "$number" ]] ||
         fail "The app build number does not match $number."
+    "$ios/ci_scripts/oidc_config.sh" check "$1"
 }
 
 build_archive() {
     local path=$1
     shift
+    if [[ -n "${STICKERS_OIDC_ISSUER:-}${STICKERS_OIDC_CLIENT_ID:-}${STICKERS_OIDC_PROJECT_ID:-}" ]]; then
+        "$ios/ci_scripts/oidc_config.sh" write
+    fi
     [[ ! -e "$path" ]] || fail "Archive already exists at $path. Choose a new build number or move that archive."
     mkdir -p "$work"
     xcodebuild archive -project "$ios/$scheme.xcodeproj" -scheme "$scheme" \

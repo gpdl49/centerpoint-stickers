@@ -1,0 +1,3 @@
+// Public sign-in settings: STICKERS_OIDC_ISSUER, STICKERS_OIDC_CLIENT_ID and STICKERS_OIDC_PROJECT_ID.
+// ci_scripts/oidc_config.sh writes the ignored file from the environment. Without it, sign-in is unavailable.
+#include? "OIDC.local.xcconfig"
