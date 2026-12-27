@@ -9,6 +9,10 @@ from .seed import CREATOR_ID, PACK_ID, SPRITES, draw_sprite
 
 MATRIX_CREATOR = "matrix"
 PUBLIC_PACK = "p.withdrawn = 0 AND c.banned = 0"
+# Signed-in uploads are stored with the 'invite' source, because changing that column's CHECK means
+# rebuilding the table that holds every image. Their creator has a row in submitter_accounts.
+SUBMISSION_SOURCE = """CASE WHEN s.creator_id IN (SELECT creator_id FROM submitter_accounts)
+    THEN 'account' ELSE s.source END"""
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS creators (
@@ -25,8 +29,6 @@ CREATE TABLE IF NOT EXISTS submitter_accounts (
     digest TEXT PRIMARY KEY,
     creator_id TEXT NOT NULL UNIQUE REFERENCES creators(id)
 );
--- Account submissions also use the 'invite' source. Changing its CHECK would mean rebuilding the
--- table that holds every image. Their creator has a row in submitter_accounts.
 CREATE TABLE IF NOT EXISTS submissions (
     id TEXT PRIMARY KEY,
     creator_id TEXT NOT NULL REFERENCES creators(id),

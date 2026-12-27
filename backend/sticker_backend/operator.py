@@ -7,7 +7,7 @@ import sys
 
 from .app import digest
 from .images import make_tray
-from .store import connect, database_path, initialize
+from .store import SUBMISSION_SOURCE, connect, database_path, initialize
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
@@ -60,11 +60,8 @@ def revoke_invites(path, args):
 def review_list(path, args):
     with connect(path) as db:
         output(db.execute(
-            """SELECT id, creator_id,
-                   CASE WHEN creator_id IN (SELECT creator_id FROM submitter_accounts)
-                        THEN 'account' ELSE source END AS source,
-                   status, animated, created_at FROM submissions
-               WHERE status = ? ORDER BY created_at, id LIMIT ? OFFSET ?""",
+            f"""SELECT s.id, s.creator_id, {SUBMISSION_SOURCE} AS source, s.status, s.animated, s.created_at
+                FROM submissions s WHERE s.status = ? ORDER BY s.created_at, s.id LIMIT ? OFFSET ?""",
             (args.status, args.limit, args.offset),
         ))
 

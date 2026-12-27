@@ -16,8 +16,10 @@ SETTINGS = (
 )
 ALGORITHMS = ["RS256"]
 REQUIRED_CLAIMS = ["iss", "sub", "aud", "exp", "iat", "nbf", "jti", "client_id"]
-# Zitadel gives ID and access tokens the same typ, audience and client_id. Only access tokens have a
-# jti, and only ID tokens have these claims. An act claim means someone is acting for the subject.
+# Zitadel gives ID and access tokens the same typ, audience and client_id. In v4.19.2 it sets jti on
+# every JWT access token and never on an ID token, but an action could add one there. It also sets azp
+# on every ID token, which an action can't remove, and never on an access token. The other claims also
+# mark ID tokens, except act, which means someone is acting for the subject.
 FORBIDDEN_CLAIMS = {"azp", "nonce", "at_hash", "c_hash", "auth_time", "amr", "acr", "sid", "act"}
 CLOCK_SKEW_SECONDS = 30
 

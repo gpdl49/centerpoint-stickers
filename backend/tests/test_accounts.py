@@ -119,6 +119,19 @@ class AccountTests(unittest.TestCase):
         for private in (SUBJECT, ISSUER, "person@example.com", "Real Name", "token-1"):
             self.assertNotIn(private, dump)
 
+    def test_review_list_tells_sources_apart(self):
+        invite = self.operator("issue-invite", "artist", "--publisher", "Artist").strip()
+        expected = {
+            self.submit(sign(access_claims())).json["id"]: "account",
+            self.submit(invite).json["id"]: "invite",
+            self.submit("collector", route="/v1/internal/candidates", event_id="e").json["id"]: "matrix",
+        }
+        rows = json.loads(self.operator("review-list"))
+        self.assertEqual({row["id"]: row["source"] for row in rows}, expected)
+        self.assertEqual(
+            {row["source"] for row in json.loads(self.operator("review-list", "--status", "approved"))}, {"seed"}
+        )
+
     def test_creators_are_separated_by_subject_and_issuer(self):
         self.assertEqual(self.submit(sign(access_claims())).status_code, 202)
         self.assertEqual(self.submit(sign(access_claims(sub="someone-else"))).status_code, 202)
@@ -129,6 +142,8 @@ class AccountTests(unittest.TestCase):
 
     def test_id_tokens_are_refused(self):
         self.assertEqual(self.submit(sign(id_claims())).status_code, 401)
+        # A Zitadel action can add a jti to an ID token, but can't remove azp.
+        self.assertEqual(self.submit(sign(access_claims(azp=IOS, jti="from-action"))).status_code, 401)
         # An ID token stays refused if a provider adds access token claims to it.
         for name, value in (
             ("azp", IOS), ("nonce", "n"), ("at_hash", "h"), ("c_hash", "h"), ("auth_time", 1), ("amr", ["pwd"]),
