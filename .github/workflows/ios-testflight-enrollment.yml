@@ -2,11 +2,6 @@ name: Enroll one external TestFlight tester
 
 on:
   workflow_dispatch:
-    inputs:
-      group_id:
-        description: Existing external TestFlight group ID for Centerpoint Stickers
-        type: string
-        required: true
 
 permissions: {}
 
@@ -40,32 +35,64 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
           ASC_STRICT_AUTH: 'true'
           TESTFLIGHT_TESTER_EMAIL: ${{ secrets.TESTFLIGHT_TESTER_EMAIL }}
-          TESTFLIGHT_GROUP_ID: ${{ inputs.group_id }}
         run: |
           set +x
           umask 077
           fail() { echo "$1" >&2; exit 1; }
           asc="$RUNNER_TEMP/asc_7.22.1_linux_amd64"
           app=6852648935
-          group="$TESTFLIGHT_GROUP_ID"
 
           [[ -n "$ASC_KEY_ID" && -n "$ASC_ISSUER_ID" && -n "$ASC_PRIVATE_KEY" ]] ||
             fail "App Store Connect credentials are unavailable."
           [[ "$TESTFLIGHT_TESTER_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]] ||
             fail "The tester secret must contain one email address."
-          [[ "$group" =~ ^[A-Za-z0-9-]{1,80}$ ]] ||
-            fail "Enter an external TestFlight group ID."
 
           if ! "$asc" api GET "/v1/apps/$app" --query 'fields[apps]=bundleId' 2>/dev/null |
             jq -e --arg app "$app" '.data.type == "apps" and .data.id == $app and
               .data.attributes.bundleId == "xyz.vidur.stickers"' >/dev/null 2>&1; then
             fail "The expected App Store Connect app could not be verified."
           fi
-          if ! "$asc" api GET "/v1/apps/$app/betaGroups" \
-            --query 'fields[betaGroups]=isInternalGroup' --paginate 2>/dev/null |
-            jq -e --arg group "$group" 'any(.data[]; .type == "betaGroups" and
-              .id == $group and .attributes.isInternalGroup == false)' >/dev/null 2>&1; then
-            fail "The group could not be verified as external and associated with this app."
+          list_groups() {
+            "$asc" api GET "/v1/apps/$app/betaGroups" \
+              --query 'fields[betaGroups]=name,isInternalGroup,publicLinkEnabled' --paginate 2>/dev/null |
+              jq -ce '.data | select(type == "array" and all(.[];
+                .type == "betaGroups" and (.id | type == "string") and
+                (.attributes.name | type == "string") and
+                (.attributes.isInternalGroup | type == "boolean")))' 2>/dev/null
+          }
+          friends_group() {
+            jq -er '
+              [.[] | select(.attributes.name | ascii_downcase == "friends")] |
+              if length == 0 then ""
+              elif length == 1 and .[0].attributes.name == "Friends" and
+                .[0].attributes.isInternalGroup == false and .[0].attributes.publicLinkEnabled == false
+              then .[0].id | select(test("^[A-Za-z0-9-]{1,80}$"))
+              else error("Unexpected Friends group")
+              end
+            ' 2>/dev/null <<< "$groups"
+          }
+          has_internal_group() {
+            jq -e 'any(.[]; .attributes.isInternalGroup)' >/dev/null <<< "$groups"
+          }
+
+          groups=$(list_groups) || fail "TestFlight groups could not be listed."
+          group=$(friends_group) || fail "The Friends group name conflicts or its public link is enabled."
+          if [[ -z "$group" ]]; then
+            if ! has_internal_group; then
+              # Re-read even on a create error in case Apple applied the change.
+              "$asc" testflight groups create --app "$app" --name 'Centerpoint Internal Setup' \
+                --internal --access-all-builds=false >/dev/null 2>&1 || true
+              groups=$(list_groups) || fail "The internal setup group could not be verified."
+              has_internal_group || fail "An internal group could not be created for Apple’s prerequisite."
+            fi
+            group=$(friends_group) || fail "The Friends group name conflicts or its public link is enabled."
+            if [[ -z "$group" ]]; then
+              "$asc" testflight groups create --app "$app" --name Friends \
+                --public-link-enabled=false >/dev/null 2>&1 || true
+              groups=$(list_groups) || fail "The Friends group could not be verified."
+              group=$(friends_group) || fail "The Friends group is ambiguous or its public link is enabled."
+              [[ -n "$group" ]] || fail "The external Friends group could not be created."
+            fi
           fi
 
           directory=$(mktemp -d)
