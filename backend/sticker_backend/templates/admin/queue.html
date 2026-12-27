@@ -15,7 +15,7 @@
     <img src="{{ url_for('admin.image', submission_id=item.id) }}" alt="Sticker submitted by {{ item.publisher }}" width="512" height="512" loading="lazy">
     <div class="body">
       <h2>{{ item.publisher }}</h2>
-      <p class="meta">{{ {"matrix": "Matrix chat", "invite": "Invited upload", "seed": "Starter pack"}[item.source] }} · {{ "Animated" if item.animated else "Static" }}<br><time>{{ item.created_at }} UTC</time><br><code>{{ item.id }}</code></p>
+      <p class="meta">{{ {"matrix": "Matrix chat", "invite": "Invited upload", "account": "Signed-in upload", "seed": "Starter pack"}[item.source] }} · {{ "Animated" if item.animated else "Static" }}<br><time>{{ item.created_at }} UTC</time><br><code>{{ item.id }}</code></p>
       {% if item.banned %}<p><span class="tag bad">Creator banned</span></p>{% endif %}
       {% if item.status == "pending" %}
       <form method="post" action="{{ url_for('admin.decision', submission_id=item.id) }}">

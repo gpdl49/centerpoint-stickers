@@ -241,6 +241,27 @@ class ModerationTests(AdminCase):
         self.assertIn("Choose a pending submission.", self.get("/admin?status=rejected").text)
         self.assertEqual(self.post("/admin/submissions/first/decision").status_code, 400)
 
+    def test_queue_labels_each_source(self):
+        self.add("invited")
+        self.add("chat", source="matrix")
+        self.add("account")
+        with connect(database_path_for(self.environ), write=True) as db:
+            db.execute("INSERT INTO creators (id, publisher) VALUES ('member', 'Member')")
+            db.execute("INSERT INTO submitter_accounts (digest, creator_id) VALUES ('digest', 'member')")
+            db.execute("UPDATE submissions SET creator_id = 'member' WHERE id = 'account'")
+
+        def labels(status):
+            page = self.get(f"/admin?status={status}").text
+            return {
+                re.search(r"<code>(.+?)</code>", card)[1]: re.search(r'<p class="meta">(.+?) ·', card)[1]
+                for card in page.split('<li class="card">')[1:]
+            }
+
+        self.assertEqual(labels("pending"), {
+            "invited": "Invited upload", "chat": "Matrix chat", "account": "Signed-in upload",
+        })
+        self.assertEqual(set(labels("approved").values()), {"Starter pack"})
+
     def test_matrix_images_need_rights_confirmation(self):
         self.add("chat", source="matrix")
         path = "/admin/submissions/chat/decision"

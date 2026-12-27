@@ -20,7 +20,7 @@ from requests import RequestException
 from werkzeug.exceptions import HTTPException
 
 from . import moderation
-from .store import connect
+from .store import SUBMISSION_SOURCE, connect
 
 SETTINGS = (
     "ADMIN_PUBLIC_URL",
@@ -243,7 +243,7 @@ def register(app, path):
         with connect(path) as db:
             submissions, more = paged(
                 db,
-                """SELECT s.id, s.source, s.status, s.animated, s.created_at, c.publisher, c.banned
+                f"""SELECT s.id, {SUBMISSION_SOURCE} AS source, s.status, s.animated, s.created_at, c.publisher, c.banned
                    FROM submissions s JOIN creators c ON c.id = s.creator_id
                    WHERE s.status = ? ORDER BY s.created_at, s.id""",
                 (status,), page, QUEUE_PAGE,
