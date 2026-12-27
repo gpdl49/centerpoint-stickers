@@ -1,0 +1,114 @@
+name: Assign first internal TestFlight build
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ios-internal-build-assignment
+  cancel-in-progress: false
+
+jobs:
+  assign:
+    if: github.repository == 'gpdl49/centerpoint-stickers' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Install pinned asc CLI
+        shell: bash
+        run: |
+          binary=asc_7.22.1_linux_amd64
+          curl --fail --silent --show-error --location --retry 2 \
+            --output "$RUNNER_TEMP/$binary" \
+            "https://github.com/rorkai/App-Store-Connect-CLI/releases/download/7.22.1/$binary"
+          printf '%s  %s\n' \
+            '32396a2564f07308b5e01a7338e2a647bcf6885125dcf910121e87d807b88593' \
+            "$RUNNER_TEMP/$binary" | sha256sum --check --status
+          chmod 700 "$RUNNER_TEMP/$binary"
+      - name: Verify and assign internal build
+        shell: bash
+        env:
+          ASC_KEY_TYPE: team
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+          ASC_STRICT_AUTH: 'true'
+          TESTFLIGHT_TESTER_EMAIL: ${{ secrets.TESTFLIGHT_TESTER_EMAIL }}
+        run: |
+          set +x
+          fail() { echo "$1" >&2; exit 1; }
+          asc="$RUNNER_TEMP/asc_7.22.1_linux_amd64"
+          app=6852648935
+
+          [[ -n "$ASC_KEY_ID" && -n "$ASC_ISSUER_ID" && -n "$ASC_PRIVATE_KEY" && -n "$TESTFLIGHT_TESTER_EMAIL" ]] ||
+            fail "Required App Store Connect credentials or tester secret are unavailable."
+          if ! "$asc" api GET "/v1/apps/$app" --query 'fields[apps]=bundleId' 2>/dev/null |
+            jq -e --arg app "$app" '.data.type == "apps" and .data.id == $app and
+              .data.attributes.bundleId == "xyz.vidur.stickers"' >/dev/null 2>&1; then
+            fail "The expected App Store Connect app could not be verified."
+          fi
+
+          group=$(
+            "$asc" api GET "/v1/apps/$app/betaGroups" \
+              --query 'fields[betaGroups]=name,isInternalGroup,hasAccessToAllBuilds' --paginate 2>/dev/null |
+              jq -er '
+                [.data[] | select(.type == "betaGroups" and .attributes.name == "Centerpoint Internal Setup")] |
+                select(length == 1) | .[0] |
+                select(.attributes.isInternalGroup == true and .attributes.hasAccessToAllBuilds == false) |
+                .id | select(test("^[A-Za-z0-9-]{1,80}$"))' 2>/dev/null
+          ) || fail "The dedicated internal group could not be verified."
+
+          if ! "$asc" api GET "/v1/betaGroups/$group/betaTesters" \
+            --query 'fields[betaTesters]=email' --paginate 2>/dev/null |
+            jq -e 'any(.data[]; .type == "betaTesters" and
+              ((.attributes.email // "") | ascii_downcase) ==
+              (env.TESTFLIGHT_TESTER_EMAIL | ascii_downcase))' >/dev/null 2>&1; then
+            fail "The approved tester’s internal group membership could not be verified."
+          fi
+
+          build=""
+          for ((attempt=1; attempt<=20; attempt++)); do
+            response=$("$asc" builds list --app "$app" --platform IOS --version 1.0 --build-number 1 \
+              --processing-state all --fields version,processingState,expired,buildAudienceType --output json 2>/dev/null) ||
+              fail "Build lookup failed."
+            state=$(jq -er '
+              if (.data | type) != "array" then error("Invalid response")
+              elif (.data | length) == 0 then "PENDING"
+              elif (.data | length) == 1 and .data[0].type == "builds" and .data[0].attributes.version == "1"
+              then .data[0].attributes.processingState
+              else error("Unexpected build result")
+              end' 2>/dev/null <<< "$response") || fail "The first iOS build could not be identified."
+            case "$state" in
+              PENDING|PROCESSING) sleep 20 ;;
+              VALID)
+                build=$(jq -er '.data[0] | select(.attributes.expired == false and
+                  .attributes.buildAudienceType == "INTERNAL_ONLY") |
+                  .id | select(test("^[A-Za-z0-9-]{1,80}$"))' 2>/dev/null <<< "$response") ||
+                  fail "Build 1 is expired or is not marked TestFlight Internal Only."
+                break ;;
+              *) fail "Apple did not process build 1 successfully." ;;
+            esac
+          done
+          [[ -n "$build" ]] || fail "Build 1 is still processing or has not arrived."
+
+          group_builds() {
+            "$asc" api GET "/v1/betaGroups/$group/builds" \
+              --query 'fields[builds]=version' --paginate 2>/dev/null |
+              jq -ce '.data | select(type == "array")' 2>/dev/null
+          }
+          linked() {
+            jq -e --arg build "$build" 'any(.[]; .type == "builds" and .id == $build)' >/dev/null <<< "$members"
+          }
+          members=$(group_builds) || fail "The internal group’s current builds could not be verified."
+          if ! linked; then
+            "$asc" builds add-groups --build-id "$build" --group "$group" >/dev/null 2>&1 ||
+              fail "Apple refused internal group assignment. Check the build’s export compliance and TestFlight status."
+            for delay in 0 2 4 8; do
+              sleep "$delay"
+              members=$(group_builds) || fail "The updated internal group could not be verified."
+              if linked; then break; fi
+            done
+          fi
+          linked || fail "Apple has not confirmed internal build assignment."
+          echo "Verified Centerpoint Stickers 1.0 (1) in the internal testing group."
