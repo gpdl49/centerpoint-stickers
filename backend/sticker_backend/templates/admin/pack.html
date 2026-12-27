@@ -1,0 +1,73 @@
+{% extends "admin/base.html" %}
+{% from "admin/macros.html" import csrf, pager, state with context %}
+{% set editable = not creator.banned and not (pack and pack.withdrawn) %}
+{% block title %}{{ pack.name if pack else "New pack" }}{% endblock %}
+{% block main %}
+<div class="heading"><h1>{{ pack.name if pack else "New pack" }}</h1>{% if pack %}{{ state(pack.withdrawn, creator.banned) }}{% endif %}</div>
+<p class="meta">{{ creator.publisher }} · {{ "Animated" if animated else "Static" }}{% if pack %} · <code>{{ pack.id }}</code> · version {{ pack.version }}{% endif %}</p>
+
+{% if editable %}
+<form method="post" action="{{ url_for('admin.update_pack', pack_id=pack.id) if pack else url_for('admin.create_pack') }}">
+  {{ csrf() }}
+  {% if pack %}
+  <input type="hidden" name="version" value="{{ version }}">
+  {% else %}
+  <input type="hidden" name="creator" value="{{ creator.id }}">
+  <input type="hidden" name="animated" value="{{ animated }}">
+  {% endif %}
+  <div class="fields">
+    <label>Pack name <input name="name" value="{{ name }}" maxlength="128" required autocomplete="off"></label>
+    {% if not pack %}
+    <label>Pack ID <input name="id" value="{{ pack_id }}" maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="id-help"></label>
+    <p class="meta" id="id-help">Lowercase letters, digits and hyphens. It can’t be changed later.</p>
+    {% endif %}
+  </div>
+  <h2>Stickers</h2>
+  <p class="meta">Choose 3–30, number them in display order and give each 1–3 emoji separated by spaces. The first becomes the pack icon.</p>
+  <ul class="grid picker">
+    {% for sticker_id in sticker_ids %}
+    {% set position, emojis = chosen.get(sticker_id, ("", "")) %}
+    <li class="card">
+      <label class="pick">
+        <img src="{{ url_for('admin.image', submission_id=sticker_id) }}" alt="" width="512" height="512" loading="lazy">
+        <span class="check"><input type="checkbox" name="sticker" value="{{ sticker_id }}"{% if sticker_id in chosen %} checked{% endif %}> Sticker {{ loop.index }}</span>
+      </label>
+      <div class="body pair">
+        <label>Order <input name="position-{{ sticker_id }}" value="{{ position }}" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+        <label>Emoji <input name="emojis-{{ sticker_id }}" value="{{ emojis }}" maxlength="98" autocomplete="off"></label>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="submit"><span id="chosen" aria-live="polite"></span><button class="primary">{{ "Publish update" if pack else "Publish pack" }}</button></div>
+</form>
+{% if pack %}{{ pager(page, more, "admin.pack", pack_id=pack.id) }}{% else %}{{ pager(page, more, "admin.new_pack", creator=creator.id, animated=animated) }}{% endif %}
+{% if page > 1 or more %}<p class="meta">Choices on this page are lost when you open another page.</p>{% endif %}
+{% else %}
+<p>This pack is no longer public and can’t be edited.</p>
+<ul class="grid picker">
+  {% for sticker_id in sticker_ids if sticker_id in chosen %}
+  <li class="card"><img src="{{ url_for('admin.image', submission_id=sticker_id) }}" alt="Sticker {{ loop.index }}" width="512" height="512" loading="lazy"></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if pack %}
+<h2>Reports</h2>
+<ul class="rows">
+  {% for report in reports %}<li><div><p class="reason">{{ report.reason }}</p><p class="meta"><time>{{ report.created_at }} UTC</time></p></div></li>
+  {% else %}<li>No reports for this pack.</li>{% endfor %}
+</ul>
+{% if not pack.withdrawn %}
+<section class="panel takedown">
+  <h2>Take down</h2>
+  <p>This removes the pack from the catalog for good. Its ID can’t be used again, and copies already installed on phones stay there.</p>
+  <form method="post" action="{{ url_for('admin.takedown', pack_id=pack.id) }}">
+    {{ csrf() }}
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> Permanently take down {{ pack.name }}</label>
+    <button class="danger">Take down pack</button>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

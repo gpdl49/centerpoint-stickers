@@ -41,6 +41,9 @@ assert len(pack["stickers"]) == 3
 PY
 curl --fail --silent --show-error "$base/media/signal-sprites/tray.png" > "$work/tray.png"
 test -s "$work/tray.png"
+for path in /admin /admin/login /admin/static/admin.css; do
+    test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$base$path")" = 503
+done
 docker exec "$name" python -m sticker_backend.operator takedown signal-sprites
 docker rm -f "$name" >/dev/null
 

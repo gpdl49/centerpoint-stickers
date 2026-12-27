@@ -1,28 +1,13 @@
 import argparse
 import json
-import re
 import secrets
 import sqlite3
 import sys
 
+from . import moderation
 from .app import digest
-from .images import make_tray
+from .moderation import label, slug, valid_emojis
 from .store import connect, database_path, initialize
-
-SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-
-
-def slug(value):
-    if not 1 <= len(value) <= 64 or not SLUG.fullmatch(value):
-        raise argparse.ArgumentTypeError("Use a lowercase slug with up to 64 letters, digits, and hyphens.")
-    return value
-
-
-def label(value):
-    clean = value.strip()
-    if not 1 <= len(clean) <= 128 or not clean.isprintable():
-        raise argparse.ArgumentTypeError("Use 1–128 printable characters.")
-    return clean
 
 
 def output(rows):
@@ -75,68 +60,23 @@ def export_image(path, args):
 
 
 def decide(path, args):
-    with connect(path, write=True) as db:
-        row = db.execute(
-            """SELECT s.status, s.source, c.banned FROM submissions s
-               JOIN creators c ON c.id = s.creator_id WHERE s.id = ?""",
-            (args.id,),
-        ).fetchone()
-        if row is None or row["status"] != "pending":
-            raise ValueError("Choose a pending submission.")
-        if args.command == "approve":
-            if row["banned"]:
-                raise ValueError("Creator is banned.")
-            if row["source"] == "matrix" and not args.rights_confirmed:
-                raise ValueError("Confirm permission for the Matrix image with --rights-confirmed.")
-        status = "approved" if args.command == "approve" else "rejected"
-        db.execute("UPDATE submissions SET status = ? WHERE id = ?", (status, args.id))
+    moderation.decide(
+        path, args.id, approve=args.command == "approve",
+        rights_confirmed=getattr(args, "rights_confirmed", False),
+    )
 
 
 def sticker(value):
     submission_id, separator, tags = value.partition("=")
     slug(submission_id)
     emojis = tags.split(",")
-    if not separator or not 1 <= len(emojis) <= 3 or any(
-        not 1 <= len(emoji) <= 32 or not emoji.isprintable() or any(char.isspace() for char in emoji)
-        for emoji in emojis
-    ):
+    if not separator or not valid_emojis(emojis):
         raise argparse.ArgumentTypeError("Use SUBMISSION_ID=EMOJI[,EMOJI...] with 1–3 emoji tags.")
     return submission_id, emojis
 
 
 def publish(path, args):
-    sticker_ids = [submission_id for submission_id, _ in args.stickers]
-    if not 3 <= len(sticker_ids) <= 30 or len(set(sticker_ids)) != len(sticker_ids):
-        raise ValueError("Choose 3–30 distinct approved stickers.")
-    with connect(path, write=True) as db:
-        pack = db.execute("SELECT creator_id, withdrawn FROM packs WHERE id = ?", (args.id,)).fetchone()
-        if pack is not None and (pack["creator_id"] != args.creator or pack["withdrawn"]):
-            raise ValueError("This pack ID belongs to another creator or was taken down.")
-
-        placeholders = ", ".join("?" for _ in sticker_ids)
-        rows = db.execute(
-            f"""SELECT s.id, s.image, s.animated FROM submissions s JOIN creators c ON c.id = s.creator_id
-                WHERE s.creator_id = ? AND c.banned = 0 AND s.status = 'approved'
-                AND s.id IN ({placeholders})""",
-            (args.creator, *sticker_ids),
-        ).fetchall()
-        if len(rows) != len(sticker_ids):
-            raise ValueError("All stickers must be approved and belong to the same unbanned creator.")
-        if len({row["animated"] for row in rows}) != 1:
-            raise ValueError("A pack must contain either static or animated stickers.")
-        image_by_id = {row["id"]: row["image"] for row in rows}
-        tray = make_tray(image_by_id[sticker_ids[0]])
-        db.execute(
-            """INSERT INTO packs (id, creator_id, name, tray) VALUES (?, ?, ?, ?)
-               ON CONFLICT(id) DO UPDATE SET name = excluded.name, tray = excluded.tray,
-                   version = packs.version + 1""",
-            (args.id, args.creator, args.name, tray),
-        )
-        db.execute("DELETE FROM pack_stickers WHERE pack_id = ?", (args.id,))
-        db.executemany(
-            "INSERT INTO pack_stickers (pack_id, submission_id, position, emojis) VALUES (?, ?, ?, ?)",
-            [(args.id, sid, index, json.dumps(emojis)) for index, (sid, emojis) in enumerate(args.stickers)],
-        )
+    moderation.publish(path, args.id, creator=args.creator, name=args.name, stickers=args.stickers)
 
 
 def reports(path, args):
@@ -155,9 +95,7 @@ def ban(path, args):
 
 
 def takedown(path, args):
-    with connect(path, write=True) as db:
-        if not db.execute("UPDATE packs SET withdrawn = 1 WHERE id = ?", (args.id,)).rowcount:
-            raise ValueError("Pack does not exist.")
+    moderation.takedown(path, args.id)
 
 
 def pagination(command):
