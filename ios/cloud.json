@@ -2,6 +2,6 @@
   "project": "CenterpointStickers.xcodeproj",
   "bundleIdentifier": "xyz.vidur.stickers",
   "developmentTeam": "2J2LYH5QBS",
-  "minimumBuildNumber": 2,
+  "minimumBuildNumber": 3,
   "sdk": "iphoneos27.2"
 }
