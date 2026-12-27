@@ -20,6 +20,13 @@ CREATE TABLE IF NOT EXISTS invites (
     digest TEXT PRIMARY KEY,
     creator_id TEXT NOT NULL REFERENCES creators(id)
 );
+-- digest covers the token issuer and subject. The raw values are never stored.
+CREATE TABLE IF NOT EXISTS submitter_accounts (
+    digest TEXT PRIMARY KEY,
+    creator_id TEXT NOT NULL UNIQUE REFERENCES creators(id)
+);
+-- Account submissions also use the 'invite' source. Changing its CHECK would mean rebuilding the
+-- table that holds every image. Their creator has a row in submitter_accounts.
 CREATE TABLE IF NOT EXISTS submissions (
     id TEXT PRIMARY KEY,
     creator_id TEXT NOT NULL REFERENCES creators(id),

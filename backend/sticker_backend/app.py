@@ -9,6 +9,7 @@ from werkzeug.exceptions import HTTPException
 
 from .images import MAX_UPLOAD_BYTES, InvalidImage, normalize
 from .store import MATRIX_CREATOR, PUBLIC_PACK, connect, database_path, initialize
+from .accounts import InvalidToken, KeysUnavailable, add_creator, find_creator, is_jwt, load_verifier
 
 MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 64 * 1024
 
@@ -63,6 +64,15 @@ def invite_creator(db, invite_key):
     return creator["id"]
 
 
+def account_creator(db, account_key, *, create=False):
+    creator = find_creator(db, account_key)
+    if creator is None:
+        return add_creator(db, account_key) if create else None
+    if creator["banned"]:
+        abort(403, "Creator is banned.")
+    return creator["id"]
+
+
 def matrix_candidate(db, event_key):
     return db.execute("SELECT id FROM submissions WHERE event_key = ?", (event_key,)).fetchone()
 
@@ -77,6 +87,11 @@ def create_app():
     path = database_path()
     matrix_token = os.environ.get("MATRIX_CANDIDATE_TOKEN")
     matrix_key = digest(matrix_token) if matrix_token else None
+    token_verifier, invalid_settings = load_verifier(os.environ)
+    if token_verifier is None:
+        app.logger.warning(
+            "Account submissions are disabled. Missing or invalid: %s", ", ".join(invalid_settings)
+        )
     initialize(path)
 
     @app.errorhandler(HTTPException)
@@ -162,13 +177,29 @@ def create_app():
             abort(404)
         return app.response_class(row["image"], mimetype=mimetype)
 
+    def verify_account(token):
+        if token_verifier is None:
+            abort(503, "Account submissions are not configured.")
+        try:
+            return token_verifier.account_key(token)
+        except InvalidToken:
+            abort(401, "Access token is invalid or expired.")
+        except KeysUnavailable:
+            app.logger.warning("Could not load the signing keys for account submissions")
+            abort(503, "Sign-in could not be checked. Try again shortly.")
+
     @app.post("/v1/submissions")
     def submit():
-        invite_key = digest(bearer())
+        credential = bearer()
+        invite_key = digest(credential)
         if matrix_key and hmac.compare_digest(invite_key, matrix_key):
             abort(401, "A submission invite is required.")
+        account_key = verify_account(credential) if is_jwt(credential) else None
         with connect(path) as db:
-            invite_creator(db, invite_key)
+            if account_key:
+                account_creator(db, account_key)
+            else:
+                invite_creator(db, invite_key)
         upload = multipart()
         if any(form_value(field) != "true" for field in ("terms_accepted", "rights_confirmed")):
             abort(400, "Accept the terms and confirm rights.")
@@ -176,7 +207,11 @@ def create_app():
 
         submission_id = uuid4().hex
         with connect(path, write=True) as db:
-            creator_id = invite_creator(db, invite_key)
+            # Check again, because the creator may have been banned during normalization.
+            if account_key:
+                creator_id = account_creator(db, account_key, create=True)
+            else:
+                creator_id = invite_creator(db, invite_key)
             db.execute(
                 "INSERT INTO submissions (id, creator_id, source, image, animated) VALUES (?, ?, 'invite', ?, ?)",
                 (submission_id, creator_id, sticker.data, sticker.animated),

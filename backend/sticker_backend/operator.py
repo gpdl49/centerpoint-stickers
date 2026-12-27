@@ -43,6 +43,8 @@ def issue_invite(path, args):
             )
         elif args.creator in ("centerpoint", "matrix") or creator["banned"]:
             raise ValueError("This creator cannot receive invites.")
+        elif db.execute("SELECT 1 FROM submitter_accounts WHERE creator_id = ?", (args.creator,)).fetchone():
+            raise ValueError("This creator submits by signing in and cannot receive invites.")
         elif args.publisher and creator["publisher"] != args.publisher:
             raise ValueError("Publisher is already set for this creator.")
         db.execute("INSERT INTO invites (digest, creator_id) VALUES (?, ?)", (digest(token), args.creator))
@@ -58,7 +60,10 @@ def revoke_invites(path, args):
 def review_list(path, args):
     with connect(path) as db:
         output(db.execute(
-            """SELECT id, creator_id, source, status, animated, created_at FROM submissions
+            """SELECT id, creator_id,
+                   CASE WHEN creator_id IN (SELECT creator_id FROM submitter_accounts)
+                        THEN 'account' ELSE source END AS source,
+                   status, animated, created_at FROM submissions
                WHERE status = ? ORDER BY created_at, id LIMIT ? OFFSET ?""",
             (args.status, args.limit, args.offset),
         ))
