@@ -1,0 +1,107 @@
+name: Upload internal TestFlight build 2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight-upload-build-2
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.repository == 'gpdl49/centerpoint-stickers' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install pinned asc CLI
+        shell: bash
+        run: |
+          binary=asc_7.22.1_macOS_arm64
+          curl --fail --silent --show-error --location --retry 2 --output "$RUNNER_TEMP/$binary" \
+            "https://github.com/rorkai/App-Store-Connect-CLI/releases/download/7.22.1/$binary"
+          printf '%s  %s\n' \
+            'b8aa01040db68a485610cee8c3d55e8fa731c7590124247dd270204f0749dd3f' \
+            "$RUNNER_TEMP/$binary" | shasum -a 256 --check --status
+          chmod 700 "$RUNNER_TEMP/$binary"
+      - name: Archive and upload TestFlight Internal Only
+        shell: bash
+        env:
+          ASC_KEY_TYPE: team
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+          ASC_STRICT_AUTH: 'true'
+        run: |
+          set +x
+          umask 077
+          fail() { echo "$1" >&2; exit 1; }
+          asc="$RUNNER_TEMP/asc_7.22.1_macOS_arm64"
+          team=2J2LYH5QBS
+          [[ -n "$ASC_KEY_ID" && -n "$ASC_ISSUER_ID" && -n "$ASC_PRIVATE_KEY" ]] ||
+            fail "App Store Connect credentials are unavailable."
+          if ! "$asc" api GET /v1/apps/6852648935 --query 'fields[apps]=bundleId' 2>/dev/null |
+            jq -e '.data.type == "apps" and .data.id == "6852648935" and
+              .data.attributes.bundleId == "xyz.vidur.stickers"' >/dev/null 2>&1; then
+            fail "The expected App Store Connect app could not be verified."
+          fi
+          if ! "$asc" builds list --app 6852648935 --platform IOS --version 1.0 --build-number 2 \
+            --processing-state all --output json 2>/dev/null |
+            jq -e '(.data | type) == "array" and (.data | length) == 0' >/dev/null 2>&1; then
+            fail "Build 2 already exists or the lookup failed. Use the verification workflow before uploading again."
+          fi
+
+          temporary=$(mktemp -d)
+          trap 'rm -rf -- "$temporary"' EXIT
+          key="$temporary/AuthKey.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
+          unset ASC_PRIVATE_KEY
+          authentication=(-allowProvisioningUpdates -authenticationKeyPath "$key"
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          archive="$temporary/CenterpointStickers.xcarchive"
+
+          xcode_failure() {
+            local stage=$1 log=$2
+            if grep -Eiq 'Failed to Use Accounts|No Accounts|401|403' "$log"; then
+              fail "Xcode $stage failed during Apple account access. Check the team key’s signing permissions."
+            elif grep -Eiq 'No signing certificate|requires a provisioning profile|No profiles for' "$log"; then
+              fail "Xcode $stage did not obtain the required signing certificate or provisioning profile."
+            elif grep -Eoq 'ITMS-[0-9]+' "$log"; then
+              grep -Eo 'ITMS-[0-9]+' "$log" | sort -u
+              fail "Apple rejected build 2 during $stage."
+            fi
+            fail "Xcode $stage failed. Check the app’s signing and upload state before retrying."
+          }
+          xcodebuild archive -project ios/CenterpointStickers.xcodeproj -scheme CenterpointStickers \
+            -configuration Release -destination 'generic/platform=iOS' -archivePath "$archive" \
+            -derivedDataPath "$temporary/DerivedData" -onlyUsePackageVersionsFromResolvedFile \
+            -hideShellScriptEnvironment CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$team" \
+            CURRENT_PROJECT_VERSION=2 "${authentication[@]}" > "$temporary/archive.log" 2>&1 ||
+            xcode_failure archive "$temporary/archive.log"
+
+          app="$archive/Products/Applications/CenterpointStickers.app"
+          info="$app/Info.plist"
+          [[ "$(plutil -extract CFBundleIdentifier raw -o - "$info")" == xyz.vidur.stickers &&
+             "$(plutil -extract CFBundleShortVersionString raw -o - "$info")" == 1.0 &&
+             "$(plutil -extract CFBundleVersion raw -o - "$info")" == 2 &&
+             "$(plutil -type ITSAppUsesNonExemptEncryption "$info")" == bool &&
+             "$(plutil -extract ITSAppUsesNonExemptEncryption raw -o - "$info")" == false ]] ||
+            fail "The archived bundle ID, version, build, or export declaration did not match."
+          codesign --verify --strict --deep "$app" >/dev/null 2>&1 || fail "The archive signature did not verify."
+          signature=$(codesign -dv --verbose=4 "$app" 2>&1)
+          grep -Fxq "TeamIdentifier=$team" <<< "$signature" || fail "The archive signing team did not match."
+
+          options="$temporary/ExportOptions.plist"
+          cp ios/release/ExportOptions.plist "$options"
+          plutil -insert teamID -string "$team" "$options"
+          plutil -insert testFlightInternalTestingOnly -bool YES "$options"
+          plutil -replace destination -string upload "$options"
+          xcodebuild -exportArchive -archivePath "$archive" -exportPath "$temporary/upload" \
+            -exportOptionsPlist "$options" "${authentication[@]}" > "$temporary/upload.log" 2>&1 ||
+            xcode_failure upload "$temporary/upload.log"
+          echo "Xcode uploaded Centerpoint Stickers 1.0 (2) as TestFlight Internal Only. Use the verification workflow to confirm processing and assign it."
