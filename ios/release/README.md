@@ -4,9 +4,9 @@ This workflow runs on a Mac with full Xcode selected, using the shared `Centerpo
 
 ## Apple account setup
 
-1. On the iPad or Mac, use the Apple Developer account to register the explicit App ID `xyz.vidur.stickers` on the intended team. In App Store Connect, create the iOS app record with that bundle ID. Choose the display name, primary language, and a unique SKU. The account holder may need to accept agreements. [App Store Connect workflow](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-workflow)
+1. On the iPad or Mac, use the Apple Developer account to register the explicit App ID `xyz.vidur.stickers` on the intended team. App Store Connect app `6852648935` is the intended record. Verify that it matches the bundle ID before uploading. The account holder may need to accept agreements. [App Store Connect workflow](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-workflow)
 2. On the Mac, sign in to the same team in **Xcode → Settings → Accounts**. Use an Apple Account with access to **Certificates, Identifiers & Profiles** and distribution signing on that team. Have an Apple Development signing identity and its private key in the Mac’s Keychain, or let Xcode create it. For export, Xcode needs an Apple Distribution identity with its private key or permission to use Apple-managed distribution signing, plus an App Store Connect provisioning profile for the bundle ID. Automatic signing can arrange the profile when the account has permission. The scripts take the ten-character Apple Developer Team ID as `APPLE_TEAM_ID`. [Xcode signing workflow](https://help.apple.com/xcode/mac/current/en.lproj/dev60b6fbbc7.html)
-3. For CLI upload, have an App Store Connect **team API key** with an upload-capable role such as Developer, its Key ID, Issuer ID, and downloaded `.p8` file. Use a dedicated `asc` profile. Keep the key outside the checkout, readable only by its owner, and keep the signing keys in Keychain. Enter any Apple Account password or second factor in Xcode or on Apple’s website. The workflow can look up the app by bundle ID, so the numeric App Store Connect app ID is optional. [Creating App Store Connect API keys](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api)
+3. For CLI upload, have an App Store Connect **team API key** with an upload-capable role such as Developer, its Key ID, Issuer ID, and downloaded `.p8` file. Use a dedicated `asc` profile. Keep the key outside the checkout, readable only by its owner, and keep the signing keys in Keychain. Enter any Apple Account password or second factor in Xcode or on Apple’s website. The CLI upload defaults to app ID `6852648935`. Set `ASC_APP_ID` only if you need to target a different App Store Connect record. [Creating App Store Connect API keys](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api)
 
 When ready to configure credentials on the Mac, set the placeholder variables below to the corresponding IDs and path in fish. The key file path is passed to `asc` and the key itself stays out of shell history. Use the default Keychain storage, and keep shell tracing and `asc` debug logging off.
 
@@ -14,10 +14,10 @@ When ready to configure credentials on the Mac, set the placeholder variables be
 chmod 600 "$ASC_KEY_FILE"
 asc auth login --name centerpoint-testflight --key-id "$ASC_KEY_ID" \
   --issuer-id "$ASC_ISSUER_ID" --private-key "$ASC_KEY_FILE"
-asc --profile centerpoint-testflight apps list --bundle-id xyz.vidur.stickers --output table
+asc --profile centerpoint-testflight apps view --id 6852648935 --fields bundleId --output table
 ```
 
-The list command is a read-only check for the exact app record and the profile’s access to it.
+The view command checks the exact app record and the profile’s access to it. The bundle ID should be `xyz.vidur.stickers`.
 
 ## Archive, export, and upload
 
@@ -45,8 +45,15 @@ ios/release/testflight upload 1
 
 After processing, handle any export compliance questions and choose the internal beta group in App Store Connect. Tester assignment, tester notifications, external beta review, and App Store submission are separate operator actions. Use `unsigned-archive` for the offline check. The `asc builds upload --dry-run` flag creates an upload reservation in App Store Connect.
 
+## Manual Actions preflight
+
+Once the workflow is present on `main`, open **Actions → iOS App Store Connect preflight → Run workflow** and select `main`. The job issues a read-only request for app `6852648935` and verifies that Apple returns bundle ID `xyz.vidur.stickers`. Its logs show the match or a fixed failure message. There is no PR trigger or signed build step.
+
+The repository inherits `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8` from the organization. As in Wardrobe’s setup, `ASC_KEY_P8` is the literal multiline PEM file content, including the header and footer. Actions passes it in memory to `asc` for the lookup. The API key authenticates to App Store Connect. Signed archives and IPA exports use the separate Xcode team, signing identity, and provisioning profile on the Mac. [Wardrobe’s documented key format](https://github.com/gpdl49/wardrobe/blob/4e666fdf9f95/docs/ios/setup.md) · [asc CI authentication](https://github.com/rorkai/App-Store-Connect-CLI/blob/main/cicd/overview.mdx)
+
 ## Verification
 
 - Xcode 27.2 created an unsigned device archive for `xyz.vidur.stickers`, version 1.0, build 27.
 - Shell syntax, ShellCheck, and plist lint passed. The upload phase rejected an unsigned IPA before calling `asc`.
 - Signed archive, signed IPA export, App Store Connect authentication, and upload processing remain to be verified with the intended Apple team.
+- The Actions preflight passed workflow lint and mocked checks for a match, a wrong app ID, a wrong bundle ID, missing credentials, and a CLI error. The pinned Linux CLI download matched the configured SHA-256. Live App Store Connect verification awaits manual dispatch from `main`.

@@ -10,6 +10,7 @@ Usage: ios/release/testflight <unsigned-archive|archive|export|upload> BUILD_NUM
   export            Export an IPA locally (APPLE_TEAM_ID required).
   upload            Upload the signed IPA to App Store Connect (asc profile required).
 Set IOS_RELEASE_DIR to an absolute path to override ios/ReleaseArtifacts.
+Upload defaults to App Store Connect app 6852648935. Set ASC_APP_ID to override it.
 HELP
 }
 
@@ -84,6 +85,8 @@ case "$phase" in
         printf 'Export: %s\n' "$export_dir"
         ;;
     upload)
+        app_id=${ASC_APP_ID:-6852648935}
+        [[ "$app_id" =~ ^[0-9]+$ ]] || fail "ASC_APP_ID must be a numeric App Store Connect app ID."
         command -v asc >/dev/null || fail "Install asc before uploading."
         shopt -s nullglob
         ipas=("$export_dir"/*.ipa)
@@ -96,7 +99,7 @@ case "$phase" in
         check_app "${apps[0]}"
         /usr/bin/codesign --verify --strict --deep "${apps[0]}"
         asc --profile "${ASC_PROFILE:-centerpoint-testflight}" builds upload \
-            --app "$bundle" --ipa "${ipas[0]}" --platform IOS --build-number "$number" --if-exists skip --wait
+            --app "$app_id" --ipa "${ipas[0]}" --platform IOS --build-number "$number" --if-exists skip --wait
         ;;
     *)
         usage >&2
