@@ -48,6 +48,14 @@ final class CenterpointUITests: XCTestCase {
         let confirm = app.buttons["Delete"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
-        XCTAssertFalse(app.staticTexts[name].waitForExistence(timeout: 2))
+        let row = app.staticTexts[name]
+        XCTAssertTrue(app.navigationBars["Edit Pack"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10))
+
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["My Packs"].tap()
+        XCTAssertTrue(app.buttons["new-pack"].waitForExistence(timeout: 10))
+        XCTAssertFalse(row.exists)
     }
 }

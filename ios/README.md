@@ -30,6 +30,8 @@ The GitHub Actions iOS workflow runs tests on an available iPhone simulator and 
 
 ## Device and release gates
 
+For local signing, export, and TestFlight upload, see the [release workflow](release/README.md).
+
 - Verify the deployed catalog and media over HTTPS using original test assets. In an operator-approved test environment, exercise success and failure for invite submission and reporting, and confirm that reports and submissions reach moderation.
 - Sign the app for a physical iPhone with current WhatsApp. Add a personal static pack, a published static pack, and a published animated pack one at a time. Verify the iOS paste prompt, WhatsApp pack preview, successful save, and sticker-picker rendering and animation. Repeat a pack import and check the behavior for an updated published pack. The local handoff writes PNG/WebP JSON under the documented pasteboard type and opens the import URL. The simulator verifies the handoff contract through injected dependencies. [WhatsApp iOS import documentation](https://github.com/WhatsApp/stickers/blob/main/iOS/README.md#structure-of-the-json-file-that-is-sent-to-whatsapp)
 - Register the bundle ID, configure distribution signing and App Store Connect, run a signed device/TestFlight build, and complete App Store metadata, privacy disclosures, and review. Publish the operator’s production terms, privacy policy, and support contact. Confirm objectionable-content filtering, that operators can respond to reports promptly, and that publisher blocking works as expected before enabling public distribution. [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#user-generated-content)

@@ -1,0 +1,54 @@
+name: iOS App Store Connect preflight
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify-app:
+    if: github.repository == 'gpdl49/centerpoint-stickers' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Install pinned asc CLI
+        shell: bash
+        run: |
+          binary=asc_7.22.1_linux_amd64
+          curl --fail --silent --show-error --location --retry 2 \
+            --output "$RUNNER_TEMP/$binary" \
+            "https://github.com/rorkai/App-Store-Connect-CLI/releases/download/7.22.1/$binary"
+          printf '%s  %s\n' \
+            '32396a2564f07308b5e01a7338e2a647bcf6885125dcf910121e87d807b88593' \
+            "$RUNNER_TEMP/$binary" | sha256sum --check --status
+          chmod 700 "$RUNNER_TEMP/$binary"
+      - name: Verify exact app record
+        shell: bash
+        env:
+          ASC_KEY_TYPE: team
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+          ASC_STRICT_AUTH: 'true'
+          ASC_APP_ID: '6852648935'
+          EXPECTED_BUNDLE_ID: xyz.vidur.stickers
+        run: |
+          if [[ -z "$ASC_KEY_ID" || -z "$ASC_ISSUER_ID" || -z "$ASC_PRIVATE_KEY" ]]; then
+            echo "Required App Store Connect credentials are unavailable." >&2
+            exit 1
+          fi
+
+          if ! response="$("$RUNNER_TEMP/asc_7.22.1_linux_amd64" api GET "/v1/apps/$ASC_APP_ID" \
+            --query 'fields[apps]=bundleId' 2>/dev/null)"; then
+            echo "App Store Connect lookup failed. Check the team key and its app access." >&2
+            exit 1
+          fi
+
+          if ! jq -e --arg id "$ASC_APP_ID" --arg bundle "$EXPECTED_BUNDLE_ID" \
+            '.data.type == "apps" and .data.id == $id and .data.attributes.bundleId == $bundle' \
+            >/dev/null 2>&1 <<< "$response"; then
+            echo "App Store Connect did not return the expected app ID and bundle ID." >&2
+            exit 1
+          fi
+
+          echo "Verified App Store Connect app $ASC_APP_ID ($EXPECTED_BUNDLE_ID)."
