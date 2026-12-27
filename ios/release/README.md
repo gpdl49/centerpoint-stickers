@@ -1,0 +1,52 @@
+# Local iOS release to TestFlight
+
+This workflow runs on a Mac with full Xcode selected, using the shared `CenterpointStickers` scheme and the explicit iOS bundle ID `xyz.vidur.stickers`. Use a version of Xcode accepted by App Store Connect. The CLI examples were checked with `asc` 7.22.1. [Apple’s upload requirements](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds)
+
+## Apple account setup
+
+1. On the iPad or Mac, use the Apple Developer account to register the explicit App ID `xyz.vidur.stickers` on the intended team. In App Store Connect, create the iOS app record with that bundle ID. Choose the display name, primary language, and a unique SKU. The account holder may need to accept agreements. [App Store Connect workflow](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-workflow)
+2. On the Mac, sign in to the same team in **Xcode → Settings → Accounts**. Use an Apple Account with access to **Certificates, Identifiers & Profiles** and distribution signing on that team. Have an Apple Development signing identity and its private key in the Mac’s Keychain, or let Xcode create it. For export, Xcode needs an Apple Distribution identity with its private key or permission to use Apple-managed distribution signing, plus an App Store Connect provisioning profile for the bundle ID. Automatic signing can arrange the profile when the account has permission. The scripts take the ten-character Apple Developer Team ID as `APPLE_TEAM_ID`. [Xcode signing workflow](https://help.apple.com/xcode/mac/current/en.lproj/dev60b6fbbc7.html)
+3. For CLI upload, have an App Store Connect **team API key** with an upload-capable role such as Developer, its Key ID, Issuer ID, and downloaded `.p8` file. Use a dedicated `asc` profile. Keep the key outside the checkout, readable only by its owner, and keep the signing keys in Keychain. Enter any Apple Account password or second factor in Xcode or on Apple’s website. The workflow can look up the app by bundle ID, so the numeric App Store Connect app ID is optional. [Creating App Store Connect API keys](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api)
+
+When ready to configure credentials on the Mac, set the placeholder variables below to the corresponding IDs and path in fish. The key file path is passed to `asc` and the key itself stays out of shell history. Use the default Keychain storage, and keep shell tracing and `asc` debug logging off.
+
+```fish
+chmod 600 "$ASC_KEY_FILE"
+asc auth login --name centerpoint-testflight --key-id "$ASC_KEY_ID" \
+  --issuer-id "$ASC_ISSUER_ID" --private-key "$ASC_KEY_FILE"
+asc --profile centerpoint-testflight apps list --bundle-id xyz.vidur.stickers --output table
+```
+
+The list command is a read-only check for the exact app record and the profile’s access to it.
+
+## Archive, export, and upload
+
+Run from the repository root. An unsigned archive verifies the Release/device build, the locked Swift package, the export options plist, the bundle ID, and the requested build number. It can fetch the locked dependency during the build.
+
+```fish
+ios/release/testflight unsigned-archive 1
+```
+
+For a signed run, set `APPLE_TEAM_ID` to your team’s actual ID. Choose a build number that has not been uploaded for the current marketing version. In the following example, replace `YOURTEAMID` and use the same number in every command.
+
+```fish
+set -gx APPLE_TEAM_ID YOURTEAMID
+ios/release/testflight archive 1
+ios/release/testflight export 1
+```
+
+The signed phases permit Xcode to contact the Apple Developer service to provision signing. Export writes an IPA locally, preserving the archive’s version and build number. Artifacts default to the ignored `ios/ReleaseArtifacts/<build-number>/` directory. Set `IOS_RELEASE_DIR` to an absolute path to store them elsewhere. Move any partial archive or export directory aside before retrying with the same number.
+
+Run the next command only after upload is authorized. It checks the exported IPA’s bundle ID, build number, and code signature, then uploads and waits for processing. If the same build was already accepted, the command reports an existing upload. Check its processing state in App Store Connect.
+
+```fish
+ios/release/testflight upload 1
+```
+
+After processing, handle any export compliance questions and choose the internal beta group in App Store Connect. Tester assignment, tester notifications, external beta review, and App Store submission are separate operator actions. Use `unsigned-archive` for the offline check. The `asc builds upload --dry-run` flag creates an upload reservation in App Store Connect.
+
+## Verification
+
+- Xcode 27.2 created an unsigned device archive for `xyz.vidur.stickers`, version 1.0, build 27.
+- Shell syntax, ShellCheck, and plist lint passed. The upload phase rejected an unsigned IPA before calling `asc`.
+- Signed archive, signed IPA export, App Store Connect authentication, and upload processing remain to be verified with the intended Apple team.

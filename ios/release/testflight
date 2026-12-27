@@ -1,0 +1,105 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+
+usage() {
+    cat <<'HELP'
+Usage: ios/release/testflight <unsigned-archive|archive|export|upload> BUILD_NUMBER
+  unsigned-archive  Verify an unsigned device archive locally.
+  archive           Build a signed archive (APPLE_TEAM_ID required).
+  export            Export an IPA locally (APPLE_TEAM_ID required).
+  upload            Upload the signed IPA to App Store Connect (asc profile required).
+Set IOS_RELEASE_DIR to an absolute path to override ios/ReleaseArtifacts.
+HELP
+}
+
+fail() {
+    printf '%s\n' "$1" >&2
+    exit 1
+}
+
+if [[ "${1:-}" == "--help" ]]; then usage; exit 0; fi
+[[ $# == 2 ]] || { usage >&2; exit 2; }
+phase=$1
+number=$2
+[[ "$number" =~ ^[1-9][0-9]{0,3}$ ]] || fail "Use a positive build number of up to four digits."
+
+release=$(cd "$(dirname "$0")" && pwd)
+ios=$(cd "$release/.." && pwd)
+bundle=xyz.vidur.stickers
+scheme=CenterpointStickers
+output=${IOS_RELEASE_DIR:-"$ios/ReleaseArtifacts"}
+[[ "$output" == /* ]] || fail "IOS_RELEASE_DIR must be an absolute path."
+work="$output/$number"
+archive="$work/$scheme.xcarchive"
+export_dir="$work/export"
+options="$release/ExportOptions.plist"
+
+require_team() {
+    [[ "${APPLE_TEAM_ID:-}" =~ ^[A-Z0-9]{10}$ ]] || fail "Set APPLE_TEAM_ID to the Apple Developer team’s ten-character ID."
+}
+
+check_app() {
+    local info="$1/Info.plist"
+    [[ -f "$info" ]] || fail "The app Info.plist is missing."
+    [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$info")" == "$bundle" ]] ||
+        fail "The app bundle identifier must be $bundle."
+    [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$info")" == "$number" ]] ||
+        fail "The app build number does not match $number."
+}
+
+build_archive() {
+    local path=$1
+    shift
+    [[ ! -e "$path" ]] || fail "Archive already exists at $path. Choose a new build number or move that archive."
+    mkdir -p "$work"
+    xcodebuild archive -project "$ios/$scheme.xcodeproj" -scheme "$scheme" \
+        -configuration Release -destination 'generic/platform=iOS' -archivePath "$path" \
+        -derivedDataPath "$output/DerivedData" -onlyUsePackageVersionsFromResolvedFile \
+        CURRENT_PROJECT_VERSION="$number" "$@"
+    check_app "$path/Products/Applications/$scheme.app"
+    printf 'Archive: %s\n' "$path"
+}
+
+case "$phase" in
+    unsigned-archive)
+        plutil -lint "$options"
+        build_archive "$work/$scheme-unsigned.xcarchive" CODE_SIGNING_ALLOWED=NO
+        ;;
+    archive)
+        require_team
+        build_archive "$archive" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY='Apple Development' \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" -allowProvisioningUpdates
+        ;;
+    export)
+        require_team
+        check_app "$archive/Products/Applications/$scheme.app"
+        [[ ! -e "$export_dir" ]] || fail "Export already exists at $export_dir. Move it before re-exporting."
+        temporary=$(mktemp -d)
+        trap 'rm -rf -- "$temporary"' EXIT
+        cp "$options" "$temporary/ExportOptions.plist"
+        plutil -insert teamID -string "$APPLE_TEAM_ID" "$temporary/ExportOptions.plist"
+        xcodebuild -exportArchive -archivePath "$archive" -exportPath "$export_dir" \
+            -exportOptionsPlist "$temporary/ExportOptions.plist" -allowProvisioningUpdates
+        printf 'Export: %s\n' "$export_dir"
+        ;;
+    upload)
+        command -v asc >/dev/null || fail "Install asc before uploading."
+        shopt -s nullglob
+        ipas=("$export_dir"/*.ipa)
+        [[ ${#ipas[@]} == 1 ]] || fail "Expected exactly one exported IPA for build $number."
+        temporary=$(mktemp -d)
+        trap 'rm -rf -- "$temporary"' EXIT
+        /usr/bin/ditto -x -k "${ipas[0]}" "$temporary"
+        apps=("$temporary"/Payload/*.app)
+        [[ ${#apps[@]} == 1 ]] || fail "Expected exactly one app in the exported IPA."
+        check_app "${apps[0]}"
+        /usr/bin/codesign --verify --strict --deep "${apps[0]}"
+        asc --profile "${ASC_PROFILE:-centerpoint-testflight}" builds upload \
+            --app "$bundle" --ipa "${ipas[0]}" --platform IOS --build-number "$number" --if-exists skip --wait
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
