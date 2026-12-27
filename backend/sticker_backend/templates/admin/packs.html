@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% from "admin/macros.html" import pager, state with context %}
+{% block title %}Packs{% endblock %}
+{% block main %}
+<div class="heading"><h1>Packs</h1><a class="button primary" href="{{ url_for('admin.new_pack') }}">New pack</a></div>
+<ul class="rows">
+  {% for pack in packs %}
+  <li>
+    {% if pack.cover %}<img src="{{ url_for('admin.image', submission_id=pack.cover) }}" alt="" width="512" height="512" loading="lazy">{% endif %}
+    <div>
+      <h2><a href="{{ url_for('admin.pack', pack_id=pack.id) }}">{{ pack.name }}</a></h2>
+      <p class="meta">{{ pack.publisher }} · {{ pack.stickers }} stickers · version {{ pack.version }}{% if pack.reports %} · {{ pack.reports }} report{{ "s" if pack.reports != 1 }}{% endif %}</p>
+    </div>
+    {{ state(pack.withdrawn, pack.banned) }}
+  </li>
+  {% else %}
+  <li>No packs yet.</li>
+  {% endfor %}
+</ul>
+{{ pager(page, more, "admin.packs") }}
+{% endblock %}

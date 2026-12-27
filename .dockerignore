@@ -2,5 +2,9 @@
 !backend/
 !backend/sticker_backend/
 !backend/sticker_backend/*.py
+!backend/sticker_backend/templates/
+!backend/sticker_backend/templates/**
+!backend/sticker_backend/admin_static/
+!backend/sticker_backend/admin_static/**
 !backend/pyproject.toml
 !backend/uv.lock

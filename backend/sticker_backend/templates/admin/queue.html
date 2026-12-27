@@ -1,0 +1,42 @@
+{% extends "admin/base.html" %}
+{% from "admin/macros.html" import csrf, pager with context %}
+{% block title %}Review{% endblock %}
+{% block main %}
+<h1>Review</h1>
+<nav class="tabs" aria-label="Submission status">
+  {% for item in statuses %}
+  <a href="{{ url_for('admin.queue', status=item) }}"{% if item == status %} aria-current="page"{% endif %}>{{ item|capitalize }} <span>{{ counts.get(item, 0) }}</span></a>
+  {% endfor %}
+</nav>
+{% if submissions %}
+<ul class="grid">
+  {% for item in submissions %}
+  <li class="card">
+    <img src="{{ url_for('admin.image', submission_id=item.id) }}" alt="Sticker submitted by {{ item.publisher }}" width="512" height="512" loading="lazy">
+    <div class="body">
+      <h2>{{ item.publisher }}</h2>
+      <p class="meta">{{ {"matrix": "Matrix chat", "invite": "Invited upload", "seed": "Starter pack"}[item.source] }} · {{ "Animated" if item.animated else "Static" }}<br><time>{{ item.created_at }} UTC</time><br><code>{{ item.id }}</code></p>
+      {% if item.banned %}<p><span class="tag bad">Creator banned</span></p>{% endif %}
+      {% if item.status == "pending" %}
+      <form method="post" action="{{ url_for('admin.decision', submission_id=item.id) }}">
+        {{ csrf() }}
+        {% if item.source == "matrix" %}
+        <label class="check"><input type="checkbox" name="rights_confirmed" value="yes" required> I confirmed permission to redistribute this image</label>
+        {% else %}
+        <p class="meta">The submitter confirmed their rights at upload.</p>
+        {% endif %}
+        <div class="actions">
+          {% if not item.banned %}<button class="primary" name="decision" value="approve">Approve</button>{% endif %}
+          <button class="danger" name="decision" value="reject" formnovalidate>Reject</button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">No {{ status }} stickers{% if page > 1 %} on this page{% endif %}.</p>
+{% endif %}
+{{ pager(page, more, "admin.queue", status=status) }}
+{% endblock %}

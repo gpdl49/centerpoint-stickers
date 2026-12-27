@@ -1,0 +1,22 @@
+{% extends "admin/base.html" %}
+{% from "admin/macros.html" import pager, state with context %}
+{% block title %}Reports{% endblock %}
+{% block main %}
+<h1>Reports</h1>
+<p>Newest first. Open a pack to inspect it or take it down.</p>
+<ul class="rows">
+  {% for report in reports %}
+  <li>
+    <div>
+      <h2><a href="{{ url_for('admin.pack', pack_id=report.pack_id) }}">{{ report.name }}</a></h2>
+      <p class="reason">{{ report.reason }}</p>
+      <p class="meta">{{ report.publisher }} · <time>{{ report.created_at }} UTC</time></p>
+    </div>
+    {{ state(report.withdrawn, report.banned) }}
+  </li>
+  {% else %}
+  <li>No reports.</li>
+  {% endfor %}
+</ul>
+{{ pager(page, more, "admin.reports") }}
+{% endblock %}

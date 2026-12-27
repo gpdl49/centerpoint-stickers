@@ -7,6 +7,7 @@ from uuid import uuid4
 from flask import Flask, abort, request, url_for
 from werkzeug.exceptions import HTTPException
 
+from . import admin
 from .images import MAX_UPLOAD_BYTES, InvalidImage, normalize
 from .store import MATRIX_CREATOR, PUBLIC_PACK, connect, database_path, initialize
 
@@ -78,6 +79,7 @@ def create_app():
     matrix_token = os.environ.get("MATRIX_CANDIDATE_TOKEN")
     matrix_key = digest(matrix_token) if matrix_token else None
     initialize(path)
+    admin.register(app, path)
 
     @app.errorhandler(HTTPException)
     def http_error(error):
